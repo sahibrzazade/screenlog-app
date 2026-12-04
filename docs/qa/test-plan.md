@@ -251,18 +251,14 @@ is written, covering:
 
 ## 11. Risks
 
-These are failures that *could* happen, ranked by how likely they are and how much
-harm they would do. They decide where testing effort goes (risk-based testing). They
-are not known defects: those are tracked as GitHub issues.
-
 ### 11.1 Product risks
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| A new table or changed access rule lets a user read or change another user's data | Low | Critical | Access control cases for every area; automated data access suite on every change |
-| A UI change breaks the layout in Firefox, Safari or on mobile | Medium | Medium | Manual compatibility checks on UI changes; automated browsers planned |
-| A database change is merged but not applied to production | Low | High | Release criterion: migrations applied right after merge (7.3); smoke test after release (5.5) |
-| TMDB returns an error or an unknown title, and a page breaks or misleads | Medium | Medium | Cases for unknown titles and titles TMDB cannot resolve (TC-SRCH-009, TC-DIARY-007). One instance reported: issue #73 |
+| A user can read or change another user's data | Low | Critical | Access control cases for every area; automated data access suite on every change |
+| Layout breaks in Firefox, Safari or on mobile | Medium | Medium | Manual compatibility checks on UI changes; automated browsers planned |
+| A database change is not applied to production | Low | High | Release criterion: migrations applied right after merge (7.3); smoke test after release (5.5) |
+| TMDB returns an error or an unknown title, and a page breaks | Medium | Medium | Cases for unknown titles and titles TMDB cannot resolve (TC-SRCH-009, TC-DIARY-007) |
 
 ### 11.2 Project risks
 
