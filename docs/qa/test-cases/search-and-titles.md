@@ -123,3 +123,19 @@ Friends who watched section. Routes: `/search`, `/movie/[id]`, `/tv/[id]`,
 | 2 | With 12 friends, open the page | 7 tiles and a **+5** tile; the heading shows **12 friends** |
 | 3 | Click **+5** | A dialog lists all 12 friends with full usernames and profile links, and no Follow buttons |
 | 4 | Press Esc | The dialog closes |
+
+---
+
+### TC-SRCH-009 · An unknown or invalid title shows the not-found page
+
+**Priority** Medium · **Type** Negative · **Automated** manual · **Spec** Not stated for title pages: *to confirm against the spec*. Matches the not-found behaviour the spec sets for person and profile pages
+
+**Preconditions:** Any state.
+
+| # | Step | Expected result |
+|---|---|---|
+| 1 | Open `/movie/999999999` | The not-found page. No error page, no blank page |
+| 2 | Open `/tv/999999999` | The not-found page |
+| 3 | Open `/tv/1396/season/999` | The not-found page |
+| 4 | Open `/movie/abc` | The not-found page |
+| 5 | From the not-found page, use the navbar | Navigation works normally |

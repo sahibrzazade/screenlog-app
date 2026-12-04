@@ -183,6 +183,8 @@ Stable, well-known titles are used so results are repeatable: *The Matrix* (movi
 
 - The exit criteria are met.
 - No open defect of severity **Critical** or **High** is caused by the change.
+- A change that includes a database migration has it applied to production
+  immediately after the merge, confirmed by the smoke test (section 5.5).
 - Defects of lower severity are reported and accepted, not ignored.
 
 ### 7.4 Suspension and resumption
@@ -255,8 +257,8 @@ is written, covering:
 |---|---|---|---|
 | A user can read or change another user's data | Low | Critical | Access control cases for every area; automated data access suite on every change |
 | Layout breaks in Firefox, Safari or on mobile | Medium | Medium | Manual compatibility checks on UI changes; automated browsers planned |
-| A database change is not applied to production | Low | High | Release checklist step; smoke test after release |
-| Failures of TMDB make pages unusable | Medium | Medium | Error state cases; stable titles in tests |
+| A database change is not applied to production | Low | High | Release criterion: migrations applied right after merge (7.3); smoke test after release (5.5) |
+| TMDB returns an error or an unknown title, and a page breaks | Medium | Medium | Cases for unknown titles and titles TMDB cannot resolve (TC-SRCH-009, TC-DIARY-007) |
 
 ### 11.2 Project risks
 

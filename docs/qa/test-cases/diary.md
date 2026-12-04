@@ -88,3 +88,16 @@ Route: `/diary`.
 | 1 | Scroll down through a month | The month heading sticks below the navbar |
 | 2 | Look for horizontal scrolling | None; all row content fits |
 | 3 | Tab through the rows | Each row receives a visible focus outline |
+
+---
+
+### TC-DIARY-007 · A title TMDB cannot resolve is skipped without breaking the diary
+
+**Priority** Medium · **Type** Negative · **Automated** manual · **Spec** Diary timeline
+
+**Preconditions:** Tester A has several logs, plus one log pointing at a TMDB id that does not exist (prepared directly in a local database, since the app cannot create one).
+
+| # | Step | Expected result |
+|---|---|---|
+| 1 | Open `/diary` | The page loads. Every valid log is listed; the unresolvable one is not shown |
+| 2 | Use **Show more** (if present) and click a few rows | Everything works; no error message replaces the list |
