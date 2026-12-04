@@ -10,15 +10,15 @@ and accounts.
 | ID | Suite | Cases | File |
 |---|---|---|---|
 | `AUTH` | Authentication and account | 12 | [auth.md](./auth.md) |
-| `SRCH` | Search and title pages | 8 | [search-and-titles.md](./search-and-titles.md) |
+| `SRCH` | Search and title pages | 9 | [search-and-titles.md](./search-and-titles.md) |
 | `LOG` | Logging, ratings and reviews | 14 | [logging.md](./logging.md) |
-| `DIARY` | Diary timeline | 6 | [diary.md](./diary.md) |
+| `DIARY` | Diary timeline | 7 | [diary.md](./diary.md) |
 | `WATCH` | Watchlist | 7 | [watchlist.md](./watchlist.md) |
 | `PROF` | Profiles, showcase and stats | 10 | [profiles.md](./profiles.md) |
 | `SOC` | Follows, activity feed and review likes | 11 | [social.md](./social.md) |
 | `LIST` | Custom lists | 9 | [lists.md](./lists.md) |
 | `ACC` | Access control | 8 | [access-control.md](./access-control.md) |
-| | **Total** | **85** | |
+| | **Total** | **87** | |
 
 ## Case format
 
@@ -90,8 +90,9 @@ Every spec section in scope maps to at least one case.
 | Review likes | SOC-007–011, ACC-006 |
 | Friends who watched | SRCH-007–008 |
 | Custom lists | LIST-001–009, ACC-005 |
-| Diary timeline | DIARY-001–006 |
+| Diary timeline | DIARY-001–007 |
 | Rewatches | LOG-010–013 |
 | Showcase save recovery | PROF-006, LIST-009 |
 | Person pages | SRCH-005–006 |
 | Boundaries (RLS, private data) | ACC-001–008 |
+| Not in the spec (behaviour to confirm) | AUTH-007, LOG-004, LOG-014, SRCH-009 |
