@@ -1,0 +1,144 @@
+name: Bug report
+description: Something in Screenlog does not work as the spec or a test case says it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One defect per report. Severity and priority labels are set during triage
+        (see `docs/qa/test-plan.md`, section 8); the severity below is the
+        reporter's estimate.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences. What is wrong, and where?
+      placeholder: Saving a season rating shows a success toast, but the rating is gone after reload.
+    validations:
+      required: true
+
+  - type: input
+    id: test-case
+    attributes:
+      label: Test case
+      description: The ID of the failing test case, if one exists.
+      placeholder: TC-LOG-006
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered, one action per step, starting from a known state.
+      placeholder: |
+        Preconditions: signed in as a user with no logs of Breaking Bad.
+        1. Open /tv/1396/season/1
+        2. Rate the season 4 stars and click Save
+        3. Reload the page
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should happen, ideally quoting the spec or test case.
+      placeholder: The season shows 4 stars after reload.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead, including any error message word for word.
+      placeholder: The season shows no rating after reload. No error is shown.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Reproducibility
+      options:
+        - Always
+        - Sometimes
+        - Happened once, could not reproduce
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Suggested severity
+      description: Critical = data loss, security or privacy breach, or app unusable. High = core feature broken, no workaround. Medium = misbehaves, workaround exists. Low = cosmetic or minor.
+      options:
+        - Critical
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Authentication and account
+        - Search and title pages
+        - Logging, ratings and reviews
+        - Diary
+        - Watchlist
+        - Profiles, showcase and stats
+        - Follows, feed and review likes
+        - Custom lists
+        - Access control
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Production
+        - Preview deployment
+        - Local
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: Browser and version, operating system, and device or screen width.
+      placeholder: Safari 18 on iOS 18, iPhone 15 (393 px)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: account
+    attributes:
+      label: Signed in as
+      options:
+        - Guest (signed out)
+        - Email/password account
+        - Google account
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots, a screen recording, console errors or failed network requests. Remove any personal data first.
+
+  - type: input
+    id: build
+    attributes:
+      label: Commit or deployment
+      description: The commit SHA or preview URL tested, if known.
+      placeholder: fd2a6bb
