@@ -6,7 +6,7 @@ import Link from "next/link";
  */
 export const Hero = () => (
   <section className="relative flex min-h-[calc(100svh-3.5rem)] items-center overflow-hidden border-b border-border">
-    <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-0" />
+    <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0" />
 
     <div className="relative mx-auto w-full max-w-5xl px-4 py-24">
       <div className="max-w-xl">

@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
+
+// Async server component (TMDB fetch); covered by its own tests.
+vi.mock("@/components/landing/scene-loader", () => ({ SceneLoader: () => null }));
+
 import { Hero } from "@/components/landing/hero";
 import { Landing } from "@/components/landing/landing";
 

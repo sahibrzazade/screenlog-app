@@ -73,3 +73,15 @@ body {
     radial-gradient(var(--border) 1px, transparent 1px) 0 0 / 24px 24px;
   mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, black 30%, transparent 100%);
 }
+
+/*
+ * Landing hero: the same gold glow without the dot grid (the poster scene
+ * supplies the texture), placed over the left-aligned copy.
+ */
+.hero-glow {
+  background: radial-gradient(
+    ellipse 50% 55% at 25% 0%,
+    color-mix(in oklab, var(--accent) 14%, transparent),
+    transparent 70%
+  );
+}
