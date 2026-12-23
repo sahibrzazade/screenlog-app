@@ -12,6 +12,27 @@ test("guests see the landing page and can head to sign up", async ({ page }) => 
   await expect(page).toHaveURL(/\/signup$/);
 });
 
+// Runs on the production build, so until the feature sections land there are
+// no chapters below the hero: this covers mounting the scene and scrolling.
+test("the landing page mounts the 3D scene and scrolls without console errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Desktop Chromium has WebGL, so this runs the full 3D scene.
+  await expect(page.locator("canvas")).toHaveCount(1);
+  await page.mouse.wheel(0, 20_000);
+  await page.waitForTimeout(1_000);
+  await page.mouse.wheel(0, -20_000);
+  await page.waitForTimeout(500);
+
+  expect(errors).toEqual([]);
+});
+
 test("signed-in users keep their personal home page", async ({ page }) => {
   const user = await createTestUser();
 

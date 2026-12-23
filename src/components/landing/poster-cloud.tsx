@@ -1,42 +1,43 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import {
+  POSTER_HEIGHT,
+  POSTER_WIDTH,
+  buildLayouts,
+  emptyTransform,
+  sampleLayouts,
+} from "@/lib/landing/layouts";
 import type { LandingPoster } from "@/lib/landing/posters";
-
-type Placement = { x: number; y: number; z: number; ry: number; rz: number };
-
-/** Small seeded PRNG so the cloud looks the same on every visit. */
-const seededRandom = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-
-/** Hero layout: posters scattered in depth, weighted to the right of the copy. */
-const scatter = (count: number): Placement[] => {
-  const random = seededRandom(7);
-  return Array.from({ length: count }, () => ({
-    x: (random() - 0.5) * 15 + 2.5,
-    y: (random() - 0.5) * 7,
-    z: -random() * 9 - 0.5,
-    ry: (random() - 0.5) * 0.7,
-    rz: (random() - 0.5) * 0.25,
-  }));
-};
 
 const FADE_IN_PER_SECOND = 1.5;
 const TILT = { x: 0.12, y: 0.25 };
+// How fast the posters catch up with the scroll position (like scrub: 1).
+const FOLLOW_RATE = 4;
+const FLOAT = { amplitude: 0.05, speed: 0.6 };
 
-export const PosterCloud = ({ posters }: { posters: LandingPoster[] }) => {
+/** Frame-rate independent easing factor towards a target. */
+const easeFactor = (rate: number, delta: number) => 1 - Math.exp(-rate * delta);
+
+type PosterCloudProps = {
+  posters: LandingPoster[];
+  /** Chapter progress from the page scroll (0 = hero). */
+  progress: RefObject<number>;
+};
+
+export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
   const group = useRef<THREE.Group>(null);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const pointer = useRef({ x: 0, y: 0 });
+  const shownProgress = useRef(progress.current);
+  const transform = useRef(emptyTransform());
+  // Per-poster fade-in, from 0 once its texture has loaded up to 1.
+  const fades = useRef<number[]>([]);
 
-  const placements = useMemo(() => scatter(posters.length), [posters.length]);
-  const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1.5), []);
+  const layouts = useMemo(() => buildLayouts(posters.length), [posters.length]);
+  const geometry = useMemo(() => new THREE.PlaneGeometry(POSTER_WIDTH, POSTER_HEIGHT), []);
   const materials = useMemo(
     () =>
       posters.map(
@@ -56,6 +57,7 @@ export const PosterCloud = ({ posters }: { posters: LandingPoster[] }) => {
     const loader = new THREE.TextureLoader();
     const textures: THREE.Texture[] = [];
     let cancelled = false;
+    fades.current = posters.map(() => 0);
 
     posters.forEach((poster, index) => {
       loader.load(poster.src, (texture) => {
@@ -100,39 +102,43 @@ export const PosterCloud = ({ posters }: { posters: LandingPoster[] }) => {
     const root = group.current;
     if (!root) return;
 
-    // Frame-rate independent easing towards the pointer tilt.
-    const ease = 1 - Math.exp(-delta * 3);
-    root.rotation.y += (pointer.current.x * TILT.y - root.rotation.y) * ease;
-    root.rotation.x += (pointer.current.y * TILT.x - root.rotation.x) * ease;
+    const tilt = easeFactor(3, delta);
+    root.rotation.y += (pointer.current.x * TILT.y - root.rotation.y) * tilt;
+    root.rotation.x += (pointer.current.y * TILT.x - root.rotation.x) * tilt;
+
+    shownProgress.current +=
+      (progress.current - shownProgress.current) * easeFactor(FOLLOW_RATE, delta);
 
     const time = state.clock.elapsedTime;
+    const t = transform.current;
     meshes.current.forEach((mesh, index) => {
       if (!mesh) return;
-      mesh.position.y = placements[index].y + Math.sin(time * 0.6 + index) * 0.05;
+      sampleLayouts(layouts, index, shownProgress.current, t);
+      mesh.position.set(t.x, t.y + Math.sin(time * FLOAT.speed + index) * FLOAT.amplitude, t.z);
+      mesh.rotation.set(t.rx, t.ry, t.rz);
+      mesh.scale.setScalar(t.scale);
+
       const material = materials[index];
-      if (material.map && material.opacity < 1) {
-        material.opacity = Math.min(1, material.opacity + delta * FADE_IN_PER_SECOND);
+      if (material.map && fades.current[index] < 1) {
+        fades.current[index] = Math.min(1, fades.current[index] + delta * FADE_IN_PER_SECOND);
       }
+      material.opacity = t.opacity * (fades.current[index] ?? 0);
+      mesh.visible = material.opacity > 0.001;
     });
   });
 
   return (
     <group ref={group}>
-      {posters.map((poster, index) => {
-        const placement = placements[index];
-        return (
-          <mesh
-            key={poster.key}
-            ref={(mesh) => {
-              meshes.current[index] = mesh;
-            }}
-            geometry={geometry}
-            material={materials[index]}
-            position={[placement.x, placement.y, placement.z]}
-            rotation={[0, placement.ry, placement.rz]}
-          />
-        );
-      })}
+      {posters.map((poster, index) => (
+        <mesh
+          key={poster.key}
+          ref={(mesh) => {
+            meshes.current[index] = mesh;
+          }}
+          geometry={geometry}
+          material={materials[index]}
+        />
+      ))}
     </group>
   );
 };
