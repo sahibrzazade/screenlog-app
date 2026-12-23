@@ -12,16 +12,18 @@ export const NON_SCRIPTED_TV_GENRE_IDS = "10764,10767,10763";
 export const MIN_VOTE_COUNT = "500";
 
 /** The "Popular movies" row source, shared by the home and discover pages. */
-export const fetchPopularMovies = () =>
+export const fetchPopularMovies = (page = "1") =>
   tmdbFetch<TmdbSearchResponse>("/discover/movie", {
     sort_by: "popularity.desc",
     "vote_count.gte": MIN_VOTE_COUNT,
+    page,
   });
 
 /** The "Popular TV shows" row source, shared by the home and discover pages. */
-export const fetchPopularShows = () =>
+export const fetchPopularShows = (page = "1") =>
   tmdbFetch<TmdbSearchResponse>("/discover/tv", {
     sort_by: "popularity.desc",
     "vote_count.gte": MIN_VOTE_COUNT,
     without_genres: NON_SCRIPTED_TV_GENRE_IDS,
+    page,
   });
