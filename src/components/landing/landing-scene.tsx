@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { AuthPosterGrid } from "@/components/auth-poster-grid";
 import { useMotionMode } from "@/lib/landing/motion";
 import type { LandingPoster } from "@/lib/landing/posters";
 
@@ -11,9 +12,24 @@ const SceneCanvas = dynamic(
   { ssr: false },
 );
 
-/** The 3D poster scene, mounted only in `full` motion mode. */
+// The collage repeats the posters so they tile even very tall screens; dimmed
+// and small, the repetition reads as texture.
+const COLLAGE_REPEATS = 2;
+
+/**
+ * The landing page's poster backdrop: the 3D scene in `full` motion mode,
+ * otherwise a static collage. The server renders the collage (its motion
+ * snapshot is `static`), so it also shows without JavaScript.
+ */
 export const LandingScene = ({ posters }: { posters: LandingPoster[] }) => {
   const mode = useMotionMode();
-  if (mode !== "full" || posters.length === 0) return null;
-  return <SceneCanvas posters={posters} />;
+  if (posters.length === 0) return null;
+  if (mode === "full") return <SceneCanvas posters={posters} />;
+
+  const thumbnails = posters.map((poster) => poster.thumbSrc);
+  return (
+    <AuthPosterGrid
+      posterPaths={Array.from({ length: COLLAGE_REPEATS }, () => thumbnails).flat()}
+    />
+  );
 };

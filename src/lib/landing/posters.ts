@@ -2,11 +2,15 @@ import { fetchPopularMovies, fetchPopularShows } from "@/lib/tmdb/discover";
 import { posterUrl } from "@/lib/tmdb/images";
 import type { TmdbMediaType, TmdbSearchResult } from "@/lib/tmdb/types";
 
-/** A poster for the landing scene. `src` points at TMDB's image CDN. */
+/**
+ * A poster for the landing page, on TMDB's image CDN: `src` for the 3D
+ * scene, `thumbSrc` for the small tiles of the static collage.
+ */
 export type LandingPoster = {
   key: string;
   title: string;
   src: string;
+  thumbSrc: string;
 };
 
 /** How many posters the landing scene shows. */
@@ -17,11 +21,13 @@ const toPoster = (
   mediaType: TmdbMediaType,
 ): LandingPoster | null => {
   const src = posterUrl(result.poster_path, "w342");
-  if (!src) return null;
+  const thumbSrc = posterUrl(result.poster_path, "w154");
+  if (!src || !thumbSrc) return null;
   return {
     key: `${mediaType}-${result.id}`,
     title: result.title ?? result.name ?? "",
     src,
+    thumbSrc,
   };
 };
 

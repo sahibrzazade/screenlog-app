@@ -24,17 +24,18 @@ const page = (results: TmdbSearchResult[]) => ({
 });
 
 describe("selectLandingPosters", () => {
-  it("alternates movies and shows and builds w342 poster URLs", () => {
+  it("alternates movies and shows and builds w342 scene and w154 thumbnail URLs", () => {
     const posters = selectLandingPosters(
       [result(1, "/m1.jpg"), result(2, "/m2.jpg")],
       [{ ...result(10, "/s1.jpg"), title: undefined, name: "Show 10" }],
       10,
     );
 
+    const tmdb = "https://image.tmdb.org/t/p";
     expect(posters).toEqual([
-      { key: "movie-1", title: "Title 1", src: "https://image.tmdb.org/t/p/w342/m1.jpg" },
-      { key: "tv-10", title: "Show 10", src: "https://image.tmdb.org/t/p/w342/s1.jpg" },
-      { key: "movie-2", title: "Title 2", src: "https://image.tmdb.org/t/p/w342/m2.jpg" },
+      { key: "movie-1", title: "Title 1", src: `${tmdb}/w342/m1.jpg`, thumbSrc: `${tmdb}/w154/m1.jpg` },
+      { key: "tv-10", title: "Show 10", src: `${tmdb}/w342/s1.jpg`, thumbSrc: `${tmdb}/w154/s1.jpg` },
+      { key: "movie-2", title: "Title 2", src: `${tmdb}/w342/m2.jpg`, thumbSrc: `${tmdb}/w154/m2.jpg` },
     ]);
   });
 

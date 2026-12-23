@@ -33,6 +33,15 @@ test("the landing page mounts the 3D scene and scrolls without console errors", 
   expect(errors).toEqual([]);
 });
 
+test("with reduced motion the landing page shows a static poster collage, no 3D", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("main img").first()).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+});
+
 test("signed-in users keep their personal home page", async ({ page }) => {
   const user = await createTestUser();
 
