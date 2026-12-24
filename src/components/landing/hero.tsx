@@ -5,7 +5,7 @@ import Link from "next/link";
  * element; the 3D poster scene and animations layer on top later.
  */
 export const Hero = () => (
-  <section data-chapter="0" className="relative flex min-h-[calc(100svh-3.5rem)] items-center overflow-hidden border-b border-border">
+  <section data-chapter="0" className="relative flex min-h-[calc(100svh-3.5rem)] items-center overflow-hidden">
     <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0" />
 
     <div className="relative mx-auto w-full max-w-5xl px-4 py-24">
