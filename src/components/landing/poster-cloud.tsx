@@ -21,6 +21,15 @@ const FLOAT = { amplitude: 0.05, speed: 0.6 };
 /** Frame-rate independent easing factor towards a target. */
 const easeFactor = (rate: number, delta: number) => 1 - Math.exp(-rate * delta);
 
+// Posters are opaque and dimmed by darkening their colour instead of by
+// transparency: transparent planes are depth-sorted per object, so posters
+// passing through each other flicker as the sort order flips. Over the
+// near-black page, a darkened poster looks like a faded one. The colour
+// multiplies in linear space, so the gamma exponent keeps the on-screen
+// brightness matching the layout's opacity value.
+const GAMMA = 2.2;
+const HIDDEN_BELOW = 0.01;
+
 type PosterCloudProps = {
   posters: LandingPoster[];
   /** Chapter progress from the page scroll (0 = hero). */
@@ -43,8 +52,6 @@ export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
       posters.map(
         () =>
           new THREE.MeshBasicMaterial({
-            transparent: true,
-            opacity: 0,
             toneMapped: false,
             side: THREE.DoubleSide,
           }),
@@ -122,8 +129,10 @@ export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
       if (material.map && fades.current[index] < 1) {
         fades.current[index] = Math.min(1, fades.current[index] + delta * FADE_IN_PER_SECOND);
       }
-      material.opacity = t.opacity * (fades.current[index] ?? 0);
-      mesh.visible = material.opacity > 0.001;
+      // Hidden until its texture loads, then fades in from the dark page.
+      const brightness = t.opacity * (fades.current[index] ?? 0);
+      mesh.visible = brightness > HIDDEN_BELOW;
+      material.color.setScalar(brightness ** GAMMA);
     });
   });
 

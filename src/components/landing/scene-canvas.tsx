@@ -92,10 +92,12 @@ export const SceneCanvas = ({ posters }: { posters: LandingPoster[] }) => {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
       <Canvas
         dpr={[1, 2]}
-        camera={{ fov: CAMERA_FOV, position: [0, 0, CAMERA_Z] }}
+        // A near plane of 1 (not 0.1) keeps depth precise between close posters.
+        camera={{ fov: CAMERA_FOV, near: 1, far: 60, position: [0, 0, CAMERA_Z] }}
         gl={{ alpha: true }}
       >
-        <fog attach="fog" args={[backgroundColor(), 9, 26]} />
+        {/* Gentle depth haze: the farthest posters fade by about a quarter. */}
+        <fog attach="fog" args={[backgroundColor(), 10, 40]} />
         <PosterCloud posters={posters} progress={progress} />
       </Canvas>
       {/* Keeps the copy on the left readable over the posters. */}

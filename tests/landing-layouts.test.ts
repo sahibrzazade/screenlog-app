@@ -4,7 +4,6 @@ import {
   CHAPTER_COUNT,
   POSTER_HEIGHT,
   POSTER_WIDTH,
-  TEXT_ZONE_RIGHT,
   buildLayouts,
   emptyTransform,
   sampleLayouts,
@@ -65,7 +64,8 @@ describe("buildLayouts", () => {
     // What a 16:9 viewport shows at the z = 0 plane with a 45° vertical FOV.
     const halfHeight = CAMERA_Z * Math.tan((22.5 * Math.PI) / 180);
     const halfWidth = halfHeight * (16 / 9);
-    const BRIGHT = 0.5;
+    // Posters centred left of this (z = 0 plane units) sit under the copy.
+    const TEXT_ZONE_DIM_X = -2.5;
     const inView = (t: PosterTransform) => {
       const perspective = CAMERA_Z / (CAMERA_Z - t.z);
       return (
@@ -80,29 +80,41 @@ describe("buildLayouts", () => {
       });
     });
 
-    it("gives every chapter but the final CTA a bright featured group", () => {
-      layouts.slice(0, -1).forEach((chapter, index) => {
-        const bright = chapter.filter((t) => t.opacity >= 1 && inView(t)).length;
-        expect(bright, `chapter ${index} has ${bright} bright posters`).toBeGreaterThan(0);
+    const screenX = (t: PosterTransform) => t.x * (CAMERA_Z / (CAMERA_Z - t.z));
+
+    /** Brightness may only rise from left to right, never vary poster by poster. */
+    const expectEvenLighting = (posters: PosterTransform[], label: string) => {
+      const sorted = [...posters].sort((a, b) => screenX(a) - screenX(b));
+      sorted.slice(1).forEach((t, i) => {
+        expect(t.opacity, `${label}: brightness drops at x=${screenX(t).toFixed(2)}`)
+          .toBeGreaterThanOrEqual(sorted[i].opacity - 1e-9);
+      });
+    };
+
+    // Log features poster 0; tv features poster 0 and its five seasons.
+    const FEATURED_COUNT = { 1: 1, 2: 6 } as const;
+
+    it("lights every formation evenly, apart from the featured posters", () => {
+      layouts.forEach((chapter, index) => {
+        const featured = FEATURED_COUNT[index as keyof typeof FEATURED_COUNT] ?? 0;
+        expectEvenLighting(chapter.slice(featured), `chapter ${index}`);
       });
     });
 
-    it("keeps the context around the featured group dim", () => {
-      // Log, tv and diary: most posters are context, not the focus.
-      [1, 2, 3].forEach((index) => {
-        const dim = layouts[index].filter((t) => t.opacity < BRIGHT).length;
-        expect(dim, `chapter ${index} has ${dim} dim posters`).toBeGreaterThan(COUNT / 2);
+    it("makes the featured posters the brightest in the log and tv chapters", () => {
+      Object.entries(FEATURED_COUNT).forEach(([index, featured]) => {
+        const chapter = layouts[Number(index)];
+        const dimmestFeatured = Math.min(...chapter.slice(0, featured).map((t) => t.opacity));
+        const brightestRest = Math.max(...chapter.slice(featured).map((t) => t.opacity));
+        expect(dimmestFeatured, `chapter ${index}`).toBeGreaterThan(brightestRest);
       });
     });
 
-    it("keeps bright posters out of the text zone on the left", () => {
+    it("keeps posters centred in the text zone on the left dim", () => {
       layouts.forEach((chapter, index) => {
         chapter.forEach((t, poster) => {
-          if (t.opacity < BRIGHT) return;
-          expect(
-            projectedRect(t).left,
-            `chapter ${index} poster ${poster} is bright inside the text zone`,
-          ).toBeGreaterThanOrEqual(TEXT_ZONE_RIGHT);
+          if (screenX(t) >= TEXT_ZONE_DIM_X) return;
+          expect(t.opacity, `chapter ${index} poster ${poster}`).toBeLessThanOrEqual(0.4);
         });
       });
     });
@@ -123,6 +135,32 @@ describe("buildLayouts", () => {
 
 describe("sampleLayouts", () => {
   const layouts = buildLayouts(COUNT);
+
+  it("never keeps two overlapping posters at the same depth (no z-fighting)", () => {
+    // Two posters whose depth order flips across a transition pass through
+    // each other once, which renders as a clean intersection. Z-fighting is
+    // two overlapping posters held at one depth: check every chapter and
+    // eight points through every transition for that.
+    const depthAt = (index: number, t: number) => sample(layouts, index, t).z;
+    for (let chapter = 0; chapter < CHAPTER_COUNT - 1; chapter++) {
+      for (let step = 0; step <= 8; step++) {
+        const t = chapter + step / 8;
+        const posters = Array.from({ length: COUNT }, (_, index) => sample(layouts, index, t));
+        for (let a = 0; a < COUNT; a++) {
+          for (let b = a + 1; b < COUNT; b++) {
+            if (!overlaps(posters[a], posters[b])) continue;
+            const before = depthAt(a, chapter) - depthAt(b, chapter);
+            const after = depthAt(a, chapter + 1) - depthAt(b, chapter + 1);
+            if (before * after < 0) continue; // passes through: a clean crossing
+            expect(
+              Math.abs(posters[a].z - posters[b].z),
+              `posters ${a} and ${b} share a depth at t=${t}`,
+            ).toBeGreaterThan(0.005);
+          }
+        }
+      }
+    }
+  });
 
   it("returns each chapter's layout exactly at its integer progress", () => {
     for (let chapter = 0; chapter < CHAPTER_COUNT; chapter++) {

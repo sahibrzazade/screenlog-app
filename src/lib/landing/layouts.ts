@@ -28,20 +28,23 @@ export const POSTER_HEIGHT = 1.5;
 export const CHAPTER_COUNT = 7;
 
 /**
- * Visual hierarchy: in each chapter the posters that illustrate it are
- * FEATURED (full opacity); the rest stay on screen as dim CONTEXT so the
- * scene never empties without competing with the copy.
+ * Brightness. A formation (diary rows, list stacks, social rings, the wall)
+ * is lit evenly as one shape. Only the log and tv chapters single posters
+ * out: those are FEATURED, and the crowd around them is CONTEXT.
  */
 const FEATURED = 1;
-const CONTEXT = 0.3;
-/** Cap for any poster reaching into the text zone, featured or not. */
-const IN_TEXT_ZONE = 0.2;
+const FORMATION = 0.85;
+const CONTEXT = 0.4;
+const WALL = 0.45;
 
 /**
- * Right edge of the text zone, in z = 0 plane units: the left 40% of a 16:9
- * viewport, where section copy sits. Posters there are kept dim.
+ * Light falls off towards the left, where section copy sits: full from the
+ * screen centre rightwards, easing down to LEFT_LIGHT at the far left. A
+ * smooth function of screen position, so neighbours never jump in brightness.
+ * In z = 0 plane units (a 16:9 viewport spans about -5.9 to 5.9).
  */
-export const TEXT_ZONE_RIGHT = -1.2;
+const LIGHT_FALLOFF = { dimX: -3.5, fullX: 0 };
+const LEFT_LIGHT = 0.2;
 
 export const emptyTransform = (): PosterTransform => ({
   x: 0,
@@ -129,7 +132,9 @@ const background = (hero: PosterTransform) =>
 /** Log & rate: the first poster comes to the front. */
 const logLayout = (hero: PosterTransform[]) =>
   hero.map((poster, index) =>
-    index === 0 ? at({ x: 2.7, y: 0.15, z: 3, ry: -0.28, scale: 1.65 }) : background(poster),
+    index === 0
+      ? at({ x: 2.7, y: 0.15, z: 3, ry: -0.28, scale: 1.65, opacity: FEATURED })
+      : background(poster),
   );
 
 const SEASON_COUNT = 5;
@@ -137,7 +142,7 @@ const SEASON_COUNT = 5;
 /** TV: the featured poster moves aside and five "seasons" fan out beside it. */
 const tvLayout = (hero: PosterTransform[]) =>
   hero.map((poster, index) => {
-    if (index === 0) return at({ x: 0.9, y: 0.15, z: 2, ry: -0.15, scale: 1.3 });
+    if (index === 0) return at({ x: 0.9, y: 0.15, z: 2, ry: -0.15, scale: 1.3, opacity: FEATURED });
     if (index <= SEASON_COUNT) {
       const season = index - 1;
       return at({
@@ -147,6 +152,7 @@ const tvLayout = (hero: PosterTransform[]) =>
         ry: -0.2,
         rz: (season - 2) * 0.03,
         scale: 0.8,
+        opacity: FEATURED,
       });
     }
     return background(poster);
@@ -155,8 +161,8 @@ const tvLayout = (hero: PosterTransform[]) =>
 const DIARY_ROWS = 3;
 
 /**
- * Diary: three staggered rows across the screen, like a timeline. The
- * middle row is brightest; each row is offset so the posters interleave.
+ * Diary: three staggered rows across the screen, like a timeline. Each row
+ * is offset so the posters interleave.
  */
 const diaryLayout = (count: number) => {
   const columns = Math.ceil(count / DIARY_ROWS);
@@ -167,7 +173,7 @@ const diaryLayout = (count: number) => {
       x: (column - (columns - 1) / 2) * 1.15 + 1.5 + (row - 1) * 0.4,
       y: (1 - row) * 1.75 + Math.sin(index * 0.9) * 0.06,
       z: -3.5,
-      opacity: row === 1 ? FEATURED : CONTEXT,
+      opacity: FORMATION,
     });
   });
 };
@@ -176,13 +182,7 @@ const STACK_SIZE = 6;
 const STACK_COLUMNS = 4;
 const STACK_ROWS = 2;
 
-// Brightness by position in a stack, front card first.
-const STACK_OPACITY = [FEATURED, 0.7, CONTEXT + 0.05];
-
-/**
- * Lists: eight fanned stacks of six, two rows of four. The front cards are
- * bright and the ones behind fade back.
- */
+/** Lists: eight fanned stacks of six, two rows of four. */
 const listsLayout = (count: number) =>
   Array.from({ length: count }, (_, index) => {
     const stack = index % (STACK_COLUMNS * STACK_ROWS);
@@ -196,16 +196,13 @@ const listsLayout = (count: number) =>
       z: -1.6 - depthInStack * 0.04,
       rz: offset * 0.07,
       scale: 0.82,
-      opacity: STACK_OPACITY[Math.min(depthInStack, STACK_OPACITY.length - 1)],
+      opacity: FORMATION,
     });
   });
 
 const INNER_RING_SHARE = 1 / 3;
 
-/**
- * Social: two concentric rings (a third of the posters on the inner one).
- * The inner ring is the feature; the outer ring is context.
- */
+/** Social: two concentric rings (a third of the posters on the inner one). */
 const socialLayout = (count: number) => {
   const inner = Math.round(count * INNER_RING_SHARE);
   return Array.from({ length: count }, (_, index) => {
@@ -220,7 +217,7 @@ const socialLayout = (count: number) => {
       z: onInner ? -3 : -4.5,
       rz: Math.cos(angle) * 0.15,
       scale: onInner ? 0.75 : 0.7,
-      opacity: onInner ? FEATURED : CONTEXT,
+      opacity: FORMATION,
     });
   });
 };
@@ -229,7 +226,7 @@ const WALL_COLUMNS = 10;
 
 /**
  * Final CTA: a wall of posters filling the screen behind the call to
- * action, all context: the CTA itself is the focus.
+ * action, kept dim: the CTA itself is the focus.
  */
 const wallLayout = (count: number) => {
   const rows = Math.ceil(count / WALL_COLUMNS);
@@ -240,20 +237,29 @@ const wallLayout = (count: number) => {
       x: (column - (WALL_COLUMNS - 1) / 2) * 1.15,
       y: ((rows - 1) / 2 - row) * 1.68,
       z: -2.5,
-      opacity: CONTEXT,
+      opacity: WALL,
     });
   });
 };
 
-/** Dims any poster whose on-screen rectangle reaches into the text zone. */
-const protectTextZone = (layout: PosterTransform[]) =>
+/** Applies the left-hand light falloff to every poster of a layout. */
+const lightFromLeft = (layout: PosterTransform[]) =>
   layout.map((poster) => {
-    const perspective = perspectiveAt(poster.z);
-    const left = (poster.x - (POSTER_WIDTH * poster.scale) / 2) * perspective;
-    return left < TEXT_ZONE_RIGHT
-      ? { ...poster, opacity: Math.min(poster.opacity, IN_TEXT_ZONE) }
-      : poster;
+    const screenX = poster.x * perspectiveAt(poster.z);
+    const k = smoothstep(
+      clamp((screenX - LIGHT_FALLOFF.dimX) / (LIGHT_FALLOFF.fullX - LIGHT_FALLOFF.dimX), 0, 1),
+    );
+    return { ...poster, opacity: poster.opacity * (LEFT_LIGHT + (1 - LEFT_LIGHT) * k) };
   });
+
+// Each poster sits this much further back than the one before it, in every
+// chapter. Many layouts put whole rows or rings at one depth; without this,
+// two such posters crossing on screen mid-transition would be coplanar and
+// z-fight (flicker). Too small to see, large enough for the depth buffer.
+const DEPTH_STEP = 0.01;
+
+const separateDepths = (layout: PosterTransform[]) =>
+  layout.map((poster, index) => ({ ...poster, z: poster.z - index * DEPTH_STEP }));
 
 /** Every chapter's layout: `layouts[chapter][posterIndex]`. */
 export const buildLayouts = (count: number): PosterTransform[][] => {
@@ -266,7 +272,7 @@ export const buildLayouts = (count: number): PosterTransform[][] => {
     listsLayout(count),
     socialLayout(count),
     wallLayout(count),
-  ].map(protectTextZone);
+  ].map((layout) => lightFromLeft(separateDepths(layout)));
 };
 
 const smoothstep = (x: number) => x * x * (3 - 2 * x);
