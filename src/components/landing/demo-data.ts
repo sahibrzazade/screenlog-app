@@ -18,6 +18,22 @@ export const DEMO_LOG = {
   note: "Finally watched it. Already want to see it again.",
 };
 
+/**
+ * The diary's entries, newest first: how many days back from today each was
+ * watched (so the dates never go stale) and whether it was a rewatch.
+ */
+export const DEMO_DIARY = {
+  entries: [
+    { daysAgo: 1, rewatch: false },
+    { daysAgo: 1, rewatch: true },
+    { daysAgo: 4, rewatch: false },
+    { daysAgo: 9, rewatch: false },
+    { daysAgo: 16, rewatch: false },
+  ],
+  /** Shown only when TMDB fails, without posters or ratings. */
+  fallbackTitles: ["Northbound", "Harbor Lights", "Paper Moons", "The Long Field", "Night Shift"],
+};
+
 /** Made up, shown only when TMDB fails, so its ratings are made up too. */
 export const DEMO_TV = {
   fallbackTitle: "Harbor Lights",

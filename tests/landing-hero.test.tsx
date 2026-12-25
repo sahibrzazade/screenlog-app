@@ -6,6 +6,11 @@ import { render, screen, cleanup } from "@testing-library/react";
 vi.mock("@/lib/landing/posters", () => ({ getLandingPosters: () => Promise.resolve([]) }));
 vi.mock("@/lib/landing/seasons", () => ({ getLandingSeasons: () => Promise.resolve([]) }));
 vi.mock("@/components/landing/sections/tv-seasons", () => ({ TvSeasonsSection: () => null }));
+vi.mock("@/components/landing/sections/diary", () => ({ DiarySection: () => null }));
+vi.mock("@/components/landing/sections/diary-loader", () => ({
+  DiaryLoader: () => null,
+  diaryEntries: () => [],
+}));
 vi.mock("@/components/landing/sections/tv-seasons-loader", () => ({
   TvSeasonsLoader: () => null,
   featuredShow: () => ({ title: "", year: null, rating: null, seasons: [] }),

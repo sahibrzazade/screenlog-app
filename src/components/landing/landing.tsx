@@ -5,6 +5,8 @@ import { LogRateSection } from "@/components/landing/sections/log-rate";
 import { LogRateLoader, featuredTitle } from "@/components/landing/sections/log-rate-loader";
 import { TvSeasonsSection } from "@/components/landing/sections/tv-seasons";
 import { CHAPTER_SECTION } from "@/components/landing/sections/chapter";
+import { DiarySection } from "@/components/landing/sections/diary";
+import { DiaryLoader, diaryEntries } from "@/components/landing/sections/diary-loader";
 import { TvSeasonsLoader, featuredShow } from "@/components/landing/sections/tv-seasons-loader";
 import { TV_FEATURED_INDEX } from "@/lib/landing/layouts";
 import { getLandingPosters } from "@/lib/landing/posters";
@@ -17,7 +19,6 @@ import { getLandingSeasons } from "@/lib/landing/seasons";
 // the remaining chapters so the scroll choreography can be checked locally.
 // Never rendered in production, where they would only be blank space.
 const PLACEHOLDER_CHAPTERS = [
-  { id: "diary", chapter: 3 },
   { id: "lists", chapter: 4 },
   { id: "social", chapter: 5 },
   { id: "start", chapter: 6 },
@@ -43,6 +44,9 @@ export const Landing = () => {
       </Suspense>
       <Suspense fallback={<TvSeasonsSection {...featuredShow([], [])} />}>
         <TvSeasonsLoader posters={posters} seasons={seasons} />
+      </Suspense>
+      <Suspense fallback={<DiarySection entries={diaryEntries([])} />}>
+        <DiaryLoader posters={posters} />
       </Suspense>
       {SHOW_CHAPTER_PLACEHOLDERS &&
         PLACEHOLDER_CHAPTERS.map(({ id, chapter }) => (
