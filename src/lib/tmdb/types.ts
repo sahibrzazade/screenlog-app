@@ -59,6 +59,8 @@ export type TmdbSeasonSummary = {
   episode_count: number;
   poster_path: string | null;
   air_date: string | null;
+  /** TMDB's average score out of 10; 0 when the season has no votes. */
+  vote_average?: number;
 };
 
 export type TmdbEpisode = {

@@ -4,6 +4,12 @@ import { render, screen, cleanup } from "@testing-library/react";
 
 // The poster fetch and the sections built on it are covered by their own tests.
 vi.mock("@/lib/landing/posters", () => ({ getLandingPosters: () => Promise.resolve([]) }));
+vi.mock("@/lib/landing/seasons", () => ({ getLandingSeasons: () => Promise.resolve([]) }));
+vi.mock("@/components/landing/sections/tv-seasons", () => ({ TvSeasonsSection: () => null }));
+vi.mock("@/components/landing/sections/tv-seasons-loader", () => ({
+  TvSeasonsLoader: () => null,
+  featuredShow: () => ({ title: "", year: null, rating: null, seasons: [] }),
+}));
 vi.mock("@/components/landing/scene-loader", () => ({ SceneLoader: () => null }));
 vi.mock("@/components/landing/sections/log-rate", () => ({ LogRateSection: () => null }));
 vi.mock("@/components/landing/sections/log-rate-loader", () => ({

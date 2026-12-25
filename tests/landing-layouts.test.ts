@@ -13,6 +13,10 @@ import {
 } from "@/lib/landing/layouts";
 
 const COUNT = 48;
+// The featured show's season posters, appended after the scene's posters.
+const SEASONS = 5;
+const TOTAL = COUNT + SEASONS;
+const SEASON_INDICES = Array.from({ length: SEASONS }, (_, i) => COUNT + i);
 
 /** The poster's rectangle as seen by the camera, in z = 0 plane units. */
 const projectedRect = (t: PosterTransform) => {
@@ -34,12 +38,12 @@ const sample = (layouts: PosterTransform[][], index: number, t: number) =>
   sampleLayouts(layouts, index, t, emptyTransform());
 
 describe("buildLayouts", () => {
-  const layouts = buildLayouts(COUNT);
+  const layouts = buildLayouts(COUNT, SEASONS);
 
-  it("has a transform for every poster in every chapter", () => {
+  it("has a transform for every poster and season in every chapter", () => {
     expect(layouts).toHaveLength(CHAPTER_COUNT);
     layouts.forEach((chapter) => {
-      expect(chapter).toHaveLength(COUNT);
+      expect(chapter).toHaveLength(TOTAL);
       chapter.forEach((t) => {
         Object.values(t).forEach((value) => expect(Number.isFinite(value)).toBe(true));
         expect(t.opacity).toBeGreaterThanOrEqual(0);
@@ -50,11 +54,11 @@ describe("buildLayouts", () => {
   });
 
   it("is the same on every build", () => {
-    expect(buildLayouts(COUNT)).toEqual(layouts);
+    expect(buildLayouts(COUNT, SEASONS)).toEqual(layouts);
   });
 
   it("scatters the hero posters without any two overlapping on screen", () => {
-    const hero = layouts[0];
+    const hero = layouts[0].filter((t) => t.opacity > 0);
     for (let a = 0; a < hero.length; a++) {
       for (let b = a + 1; b < hero.length; b++) {
         expect(overlaps(hero[a], hero[b]), `posters ${a} and ${b} overlap`).toBe(false);
@@ -86,18 +90,17 @@ describe("buildLayouts", () => {
 
     /** Brightness may only rise from left to right, never vary poster by poster. */
     const expectEvenLighting = (posters: PosterTransform[], label: string) => {
-      const sorted = [...posters].sort((a, b) => screenX(a) - screenX(b));
+      const sorted = posters.filter((t) => t.opacity > 0).sort((a, b) => screenX(a) - screenX(b));
       sorted.slice(1).forEach((t, i) => {
         expect(t.opacity, `${label}: brightness drops at x=${screenX(t).toFixed(2)}`)
           .toBeGreaterThanOrEqual(sorted[i].opacity - 1e-9);
       });
     };
 
-    // Log features the movie poster; tv features the show poster and the
-    // five posters after it as its seasons.
+    // Log features the movie poster; tv features the show and its seasons.
     const FEATURED: Record<number, number[]> = {
       1: [LOG_FEATURED_INDEX],
-      2: Array.from({ length: 6 }, (_, i) => TV_FEATURED_INDEX + i),
+      2: [TV_FEATURED_INDEX, ...SEASON_INDICES],
     };
     const split = (chapter: PosterTransform[], index: number) => {
       const featured = FEATURED[index] ?? [];
@@ -140,22 +143,39 @@ describe("buildLayouts", () => {
     expect(others.every((t) => t.opacity < log[0].opacity)).toBe(true);
   });
 
-  it("brings the featured show to the front in the tv chapter", () => {
+  it("brings the featured show to the front in the tv chapter, its seasons fanned out beside it", () => {
     const tv = layouts[2];
     const show = tv[TV_FEATURED_INDEX];
-    const crowd = tv.filter((_, poster) => poster < TV_FEATURED_INDEX || poster > TV_FEATURED_INDEX + 5);
+    const crowd = tv.filter((_, poster) => poster !== TV_FEATURED_INDEX && poster < COUNT);
     expect(crowd.every((t) => t.z < show.z)).toBe(true);
     expect(tv[LOG_FEATURED_INDEX].opacity).toBeLessThan(show.opacity);
+    SEASON_INDICES.forEach((index) => {
+      expect(tv[index].opacity).toBeGreaterThan(0);
+      expect(tv[index].x).toBeGreaterThan(show.x);
+    });
   });
 
-  it("works with fewer posters than the default", () => {
-    const small = buildLayouts(5);
-    small.forEach((chapter) => expect(chapter).toHaveLength(5));
+  it("keeps the seasons hidden behind the show outside the tv chapter", () => {
+    layouts.forEach((chapter, index) => {
+      if (index === 2) return;
+      const show = chapter[TV_FEATURED_INDEX];
+      SEASON_INDICES.forEach((season) => {
+        expect(chapter[season].opacity, `chapter ${index}`).toBe(0);
+        expect(chapter[season].x).toBe(show.x);
+        expect(chapter[season].y).toBe(show.y);
+        expect(chapter[season].z).toBeLessThan(show.z);
+      });
+    });
+  });
+
+  it("works with fewer posters and seasons than the default", () => {
+    buildLayouts(5, 2).forEach((chapter) => expect(chapter).toHaveLength(7));
+    buildLayouts(5).forEach((chapter) => expect(chapter).toHaveLength(5));
   });
 });
 
 describe("sampleLayouts", () => {
-  const layouts = buildLayouts(COUNT);
+  const layouts = buildLayouts(COUNT, SEASONS);
 
   it("never keeps two overlapping posters at the same depth (no z-fighting)", () => {
     // Two posters whose depth order flips across a transition pass through
@@ -166,9 +186,10 @@ describe("sampleLayouts", () => {
     for (let chapter = 0; chapter < CHAPTER_COUNT - 1; chapter++) {
       for (let step = 0; step <= 8; step++) {
         const t = chapter + step / 8;
-        const posters = Array.from({ length: COUNT }, (_, index) => sample(layouts, index, t));
-        for (let a = 0; a < COUNT; a++) {
-          for (let b = a + 1; b < COUNT; b++) {
+        const posters = Array.from({ length: TOTAL }, (_, index) => sample(layouts, index, t));
+        for (let a = 0; a < TOTAL; a++) {
+          for (let b = a + 1; b < TOTAL; b++) {
+            if (posters[a].opacity === 0 || posters[b].opacity === 0) continue; // not drawn
             if (!overlaps(posters[a], posters[b])) continue;
             const before = depthAt(a, chapter) - depthAt(b, chapter);
             const after = depthAt(a, chapter + 1) - depthAt(b, chapter + 1);
@@ -190,8 +211,9 @@ describe("sampleLayouts", () => {
   });
 
   it("holds a layout still for a moment either side of its chapter", () => {
-    expect(sample(layouts, 0, 2.1)).toEqual(layouts[2][0]);
-    expect(sample(layouts, 0, 2.9)).toEqual(layouts[3][0]);
+    expect(sample(layouts, 0, 2.05)).toEqual(layouts[2][0]);
+    expect(sample(layouts, 0, 2.95)).toEqual(layouts[3][0]);
+    expect(sample(layouts, 0, 2.2)).not.toEqual(layouts[2][0]); // already moving
   });
 
   it("is between two layouts halfway through a transition", () => {

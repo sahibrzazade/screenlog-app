@@ -11,11 +11,13 @@ import {
   sampleLayouts,
 } from "@/lib/landing/layouts";
 import type { LandingPoster } from "@/lib/landing/posters";
+import type { LandingSeason } from "@/lib/landing/seasons";
 
 const FADE_IN_PER_SECOND = 1.5;
 const TILT = { x: 0.12, y: 0.25 };
-// How fast the posters catch up with the scroll position (like scrub: 1).
-const FOLLOW_RATE = 4;
+// How fast the posters catch up with the scroll position: about half a
+// second behind, so they glide rather than snap (like scrub: 2).
+const FOLLOW_RATE = 2;
 const FLOAT = { amplitude: 0.05, speed: 0.6 };
 
 /** Frame-rate independent easing factor towards a target. */
@@ -32,11 +34,13 @@ const HIDDEN_BELOW = 0.01;
 
 type PosterCloudProps = {
   posters: LandingPoster[];
+  /** The featured show's seasons: extra posters that only show in the tv chapter. */
+  seasons: LandingSeason[];
   /** Chapter progress from the page scroll (0 = hero). */
   progress: RefObject<number>;
 };
 
-export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
+export const PosterCloud = ({ posters, seasons, progress }: PosterCloudProps) => {
   const group = useRef<THREE.Group>(null);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const pointer = useRef({ x: 0, y: 0 });
@@ -45,18 +49,26 @@ export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
   // Per-poster fade-in, from 0 once its texture has loaded up to 1.
   const fades = useRef<number[]>([]);
 
-  const layouts = useMemo(() => buildLayouts(posters.length), [posters.length]);
+  // Every mesh, in layout order: the scene's posters, then the seasons.
+  const items = useMemo(
+    () => [...posters, ...seasons].map(({ key, src }) => ({ key, src })),
+    [posters, seasons],
+  );
+  const layouts = useMemo(
+    () => buildLayouts(posters.length, seasons.length),
+    [posters.length, seasons.length],
+  );
   const geometry = useMemo(() => new THREE.PlaneGeometry(POSTER_WIDTH, POSTER_HEIGHT), []);
   const materials = useMemo(
     () =>
-      posters.map(
+      items.map(
         () =>
           new THREE.MeshBasicMaterial({
             toneMapped: false,
             side: THREE.DoubleSide,
           }),
       ),
-    [posters],
+    [items],
   );
 
   // Load each poster on its own: one broken image only hides that poster.
@@ -64,10 +76,10 @@ export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
     const loader = new THREE.TextureLoader();
     const textures: THREE.Texture[] = [];
     let cancelled = false;
-    fades.current = posters.map(() => 0);
+    fades.current = items.map(() => 0);
 
-    posters.forEach((poster, index) => {
-      loader.load(poster.src, (texture) => {
+    items.forEach((item, index) => {
+      loader.load(item.src, (texture) => {
         if (cancelled) {
           texture.dispose();
           return;
@@ -84,7 +96,7 @@ export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
       cancelled = true;
       textures.forEach((texture) => texture.dispose());
     };
-  }, [posters, materials]);
+  }, [items, materials]);
 
   useEffect(
     () => () => {
@@ -138,9 +150,9 @@ export const PosterCloud = ({ posters, progress }: PosterCloudProps) => {
 
   return (
     <group ref={group}>
-      {posters.map((poster, index) => (
+      {items.map((item, index) => (
         <mesh
-          key={poster.key}
+          key={item.key}
           ref={(mesh) => {
             meshes.current[index] = mesh;
           }}

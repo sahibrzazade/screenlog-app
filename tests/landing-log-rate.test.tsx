@@ -26,6 +26,8 @@ import type { LandingPoster } from "@/lib/landing/posters";
 
 const poster = (title: string, year: string | null, rating: number | null): LandingPoster => ({
   key: `movie-${title}`,
+  id: 1,
+  mediaType: "movie",
   title,
   year,
   rating,

@@ -17,3 +17,14 @@ export const DEMO_LOG = {
   /** Typed out in the card as the visitor scrolls, as if they wrote it. */
   note: "Finally watched it. Already want to see it again.",
 };
+
+/** Made up, shown only when TMDB fails, so its ratings are made up too. */
+export const DEMO_TV = {
+  fallbackTitle: "Harbor Lights",
+  fallbackRating: 4,
+  fallbackSeasons: [
+    { key: "demo-season-1", number: 1, name: "Season 1", episodes: 8, rating: 4.5 },
+    { key: "demo-season-2", number: 2, name: "Season 2", episodes: 10, rating: 4 },
+    { key: "demo-season-3", number: 3, name: "Season 3", episodes: 10, rating: 3 },
+  ],
+};

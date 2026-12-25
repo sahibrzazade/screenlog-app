@@ -8,14 +8,16 @@ import { PosterCloud } from "@/components/landing/poster-cloud";
 import { gsap, ScrollTrigger, SplitText, useGSAP } from "@/lib/landing/gsap";
 import { CAMERA_FOV, CAMERA_Z } from "@/lib/landing/layouts";
 import type { LandingPoster } from "@/lib/landing/posters";
+import type { LandingSeason } from "@/lib/landing/seasons";
 
 const backgroundColor = () =>
   getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
 
 /**
  * Chapter progress: every section after the hero adds 0 → 1 as it scrolls
- * from the bottom of the viewport up to 25% from the top, so the total runs
- * 0 (hero) → 6 (final CTA).
+ * from the bottom of the viewport to the top (a full screen of scrolling),
+ * so the total runs 0 (hero) → 6 (final CTA). Sections are 1.5 screens tall,
+ * so each layout then holds for the last half screen (see CHAPTER_SECTION).
  */
 const trackChapters = (progress: { current: number }) => {
   const triggers: ScrollTrigger[] = [];
@@ -30,7 +32,7 @@ const trackChapters = (progress: { current: number }) => {
         ScrollTrigger.create({
           trigger: section,
           start: "top bottom",
-          end: "top 25%",
+          end: "top top",
           onUpdate: update,
           onRefresh: update,
         }),
@@ -72,7 +74,9 @@ const animateHeadline = () => {
  * choreography that drives it. Decorative only: hidden from assistive tech
  * and never takes pointer input. Mounted only in `full` motion mode.
  */
-export const SceneCanvas = ({ posters }: { posters: LandingPoster[] }) => {
+type SceneCanvasProps = { posters: LandingPoster[]; seasons: LandingSeason[] };
+
+export const SceneCanvas = ({ posters, seasons }: SceneCanvasProps) => {
   const progress = useRef(0);
 
   // useGSAP reverts every ScrollTrigger, tween and SplitText made here on unmount.
@@ -93,7 +97,7 @@ export const SceneCanvas = ({ posters }: { posters: LandingPoster[] }) => {
       >
         {/* Gentle depth haze: the farthest posters fade by about a quarter. */}
         <fog attach="fog" args={[backgroundColor(), 10, 40]} />
-        <PosterCloud posters={posters} progress={progress} />
+        <PosterCloud posters={posters} seasons={seasons} progress={progress} />
       </Canvas>
       {/* Keeps the copy on the left readable over the posters. */}
       <div className="absolute inset-0 bg-linear-to-r from-background via-background/60 to-transparent" />

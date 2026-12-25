@@ -42,9 +42,9 @@ describe("selectLandingPosters", () => {
 
     const tmdb = "https://image.tmdb.org/t/p";
     expect(posters).toEqual([
-      { key: "movie-1", title: "Title 1", year: "2026", rating: null, src: `${tmdb}/w342/m1.jpg`, thumbSrc: `${tmdb}/w154/m1.jpg` },
-      { key: "tv-10", title: "Show 10", year: "2019", rating: null, src: `${tmdb}/w342/s1.jpg`, thumbSrc: `${tmdb}/w154/s1.jpg` },
-      { key: "movie-2", title: "Title 2", year: null, rating: null, src: `${tmdb}/w342/m2.jpg`, thumbSrc: `${tmdb}/w154/m2.jpg` },
+      { key: "movie-1", id: 1, mediaType: "movie", title: "Title 1", year: "2026", rating: null, src: `${tmdb}/w342/m1.jpg`, thumbSrc: `${tmdb}/w154/m1.jpg` },
+      { key: "tv-10", id: 10, mediaType: "tv", title: "Show 10", year: "2019", rating: null, src: `${tmdb}/w342/s1.jpg`, thumbSrc: `${tmdb}/w154/s1.jpg` },
+      { key: "movie-2", id: 2, mediaType: "movie", title: "Title 2", year: null, rating: null, src: `${tmdb}/w342/m2.jpg`, thumbSrc: `${tmdb}/w154/m2.jpg` },
     ]);
   });
 

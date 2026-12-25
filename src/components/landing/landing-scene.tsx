@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { AuthPosterGrid } from "@/components/auth-poster-grid";
 import { useMotionMode } from "@/lib/landing/motion";
 import type { LandingPoster } from "@/lib/landing/posters";
+import type { LandingSeason } from "@/lib/landing/seasons";
 
 // three.js + R3F live in this lazy chunk, so only guests in full motion
 // mode ever download them.
@@ -21,10 +22,16 @@ const COLLAGE_REPEATS = 2;
  * otherwise a static collage. The server renders the collage (its motion
  * snapshot is `static`), so it also shows without JavaScript.
  */
-export const LandingScene = ({ posters }: { posters: LandingPoster[] }) => {
+type LandingSceneProps = {
+  posters: LandingPoster[];
+  /** The featured show's seasons, which only the 3D scene shows. */
+  seasons: LandingSeason[];
+};
+
+export const LandingScene = ({ posters, seasons }: LandingSceneProps) => {
   const mode = useMotionMode();
   if (posters.length === 0) return null;
-  if (mode === "full") return <SceneCanvas posters={posters} />;
+  if (mode === "full") return <SceneCanvas posters={posters} seasons={seasons} />;
 
   const thumbnails = posters.map((poster) => poster.thumbSrc);
   return (

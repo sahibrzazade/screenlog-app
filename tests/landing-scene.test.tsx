@@ -23,6 +23,8 @@ import { LandingScene } from "@/components/landing/landing-scene";
 const posters: LandingPoster[] = [
   {
     key: "movie-1",
+    id: 1,
+    mediaType: "movie",
     title: "One",
     year: "2024",
     rating: 4,
@@ -31,6 +33,8 @@ const posters: LandingPoster[] = [
   },
   {
     key: "tv-2",
+    id: 2,
+    mediaType: "tv",
     title: "Two",
     year: null,
     rating: null,
@@ -46,12 +50,12 @@ afterEach(() => {
 
 describe("LandingScene", () => {
   it("mounts the 3D scene with the posters in full motion mode", () => {
-    render(<LandingScene posters={posters} />);
+    render(<LandingScene posters={posters} seasons={[]} />);
     expect(screen.getByTestId("scene")).toHaveAttribute("data-count", "2");
   });
 
   it("shows no static collage in full motion mode", () => {
-    const { container } = render(<LandingScene posters={posters} />);
+    const { container } = render(<LandingScene posters={posters} seasons={[]} />);
     expect(container.querySelectorAll("img")).toHaveLength(0);
   });
 
@@ -59,7 +63,7 @@ describe("LandingScene", () => {
     "shows a static collage of poster thumbnails instead of the scene in %s mode",
     (mode) => {
       motion.mode = mode;
-      const { container } = render(<LandingScene posters={posters} />);
+      const { container } = render(<LandingScene posters={posters} seasons={[]} />);
       expect(screen.queryByTestId("scene")).not.toBeInTheDocument();
 
       // next/image may wrap the URL (/_next/image?url=…), so decode before checking.
@@ -73,7 +77,7 @@ describe("LandingScene", () => {
 
   it.each<MotionMode>(["full", "static"])("renders nothing in %s mode when there are no posters", (mode) => {
     motion.mode = mode;
-    const { container } = render(<LandingScene posters={[]} />);
+    const { container } = render(<LandingScene posters={[]} seasons={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

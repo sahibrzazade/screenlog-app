@@ -145,28 +145,41 @@ const logLayout = (hero: PosterTransform[]) =>
       : background(poster),
   );
 
-const SEASON_COUNT = 5;
-
-/** TV: the featured show comes forward and the next five posters fan out beside it as "seasons". */
+/** TV: the featured show comes forward (its seasons fan out beside it, see withSeasons). */
 const tvLayout = (hero: PosterTransform[]) =>
-  hero.map((poster, index) => {
-    if (index === TV_FEATURED_INDEX) {
-      return at({ x: 0.9, y: 0.15, z: 2, ry: -0.15, scale: 1.3, opacity: FEATURED });
-    }
-    const season = index - TV_FEATURED_INDEX - 1;
-    if (season >= 0 && season < SEASON_COUNT) {
-      return at({
-        x: 2.6 + season * 0.85,
-        y: 0.1 - season * 0.06,
-        z: 1 - season * 0.25,
-        ry: -0.2,
-        rz: (season - 2) * 0.03,
-        scale: 0.8,
-        opacity: FEATURED,
-      });
-    }
-    return background(poster);
+  hero.map((poster, index) =>
+    index === TV_FEATURED_INDEX
+      ? at({ x: 0.9, y: 0.15, z: 2, ry: -0.15, scale: 1.3, opacity: FEATURED })
+      : background(poster),
+  );
+
+const TV_CHAPTER = 2;
+
+/** Where season `season` (0-based) of the featured show sits in the tv chapter. */
+const seasonSlot = (season: number) =>
+  at({
+    x: 2.6 + season * 0.85,
+    y: 0.1 - season * 0.06,
+    z: 1 - season * 0.25,
+    ry: -0.2,
+    rz: (season - 2) * 0.03,
+    scale: 0.8,
+    opacity: FEATURED,
   });
+
+/**
+ * Appends the featured show's season posters to a chapter's layout. In the
+ * tv chapter they fan out beside the show; everywhere else they hide behind
+ * it (invisible), so on the way into tv they split off the show's poster.
+ */
+const withSeasons = (layout: PosterTransform[], chapter: number, seasonCount: number) => [
+  ...layout,
+  ...Array.from({ length: seasonCount }, (_, season) =>
+    chapter === TV_CHAPTER
+      ? seasonSlot(season)
+      : { ...(layout[TV_FEATURED_INDEX] ?? emptyTransform()), opacity: 0 },
+  ),
+];
 
 const DIARY_ROWS = 3;
 
@@ -271,8 +284,11 @@ const DEPTH_STEP = 0.01;
 const separateDepths = (layout: PosterTransform[]) =>
   layout.map((poster, index) => ({ ...poster, z: poster.z - index * DEPTH_STEP }));
 
-/** Every chapter's layout: `layouts[chapter][posterIndex]`. */
-export const buildLayouts = (count: number): PosterTransform[][] => {
+/**
+ * Every chapter's layout: `layouts[chapter][index]`, for the scene's `count`
+ * posters followed by the featured show's `seasonCount` season posters.
+ */
+export const buildLayouts = (count: number, seasonCount = 0): PosterTransform[][] => {
   const hero = heroLayout(count);
   return [
     hero,
@@ -282,14 +298,17 @@ export const buildLayouts = (count: number): PosterTransform[][] => {
     listsLayout(count),
     socialLayout(count),
     wallLayout(count),
-  ].map((layout) => lightFromLeft(separateDepths(layout)));
+  ].map((layout, chapter) =>
+    lightFromLeft(separateDepths(withSeasons(layout, chapter, seasonCount))),
+  );
 };
 
 const smoothstep = (x: number) => x * x * (3 - 2 * x);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-// Each layout holds still for the first and last 20% of the way to the next.
-const HOLD = 0.2;
+// Each layout holds still for the first and last 10% of the way to the next,
+// so the move itself spreads over most of the scroll and reads unhurried.
+const HOLD = 0.1;
 
 /**
  * Writes poster `index`'s transform at chapter progress `t` (0 = hero,

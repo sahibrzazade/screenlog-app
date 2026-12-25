@@ -8,6 +8,9 @@ import type { TmdbMediaType, TmdbSearchResult } from "@/lib/tmdb/types";
  */
 export type LandingPoster = {
   key: string;
+  /** TMDB id, unique within `mediaType`. */
+  id: number;
+  mediaType: TmdbMediaType;
   title: string;
   /** Release (movie) or first-air (show) year, when TMDB has one. */
   year: string | null;
@@ -38,6 +41,8 @@ const toPoster = (
   if (!src || !thumbSrc) return null;
   return {
     key: `${mediaType}-${result.id}`,
+    id: result.id,
+    mediaType,
     title: result.title ?? result.name ?? "",
     year: (result.release_date ?? result.first_air_date)?.slice(0, 4) || null,
     rating: result.vote_count ? starRating(result.vote_average ?? 0) : null,
