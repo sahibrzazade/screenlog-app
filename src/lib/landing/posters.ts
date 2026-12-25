@@ -9,12 +9,25 @@ import type { TmdbMediaType, TmdbSearchResult } from "@/lib/tmdb/types";
 export type LandingPoster = {
   key: string;
   title: string;
+  /** Release (movie) or first-air (show) year, when TMDB has one. */
+  year: string | null;
+  /** TMDB's score in half stars out of 5 (see starRating); null without votes. */
+  rating: number | null;
   src: string;
   thumbSrc: string;
 };
 
 /** How many posters the landing scene shows. */
 export const LANDING_POSTER_COUNT = 48;
+
+/** A featured title must score at least this, from at least this many votes. */
+const FEATURED_MIN_SCORE = 7;
+const FEATURED_MIN_VOTES = 200;
+
+/** A TMDB score out of 10 as half stars out of 5, never below half a star. */
+export const starRating = (score: number) => Math.max(0.5, Math.round(score) / 2);
+
+type Candidate = { poster: LandingPoster; score: number; votes: number };
 
 const toPoster = (
   result: TmdbSearchResult,
@@ -26,37 +39,62 @@ const toPoster = (
   return {
     key: `${mediaType}-${result.id}`,
     title: result.title ?? result.name ?? "",
+    year: (result.release_date ?? result.first_air_date)?.slice(0, 4) || null,
+    rating: result.vote_count ? starRating(result.vote_average ?? 0) : null,
     src,
     thumbSrc,
   };
 };
 
+/** Titles with a poster, in popularity order, without repeats. */
+const candidates = (results: TmdbSearchResult[], mediaType: TmdbMediaType) => {
+  const seen = new Set<string>();
+  return results.flatMap((result): Candidate[] => {
+    const poster = toPoster(result, mediaType);
+    if (!poster || seen.has(poster.key)) return [];
+    seen.add(poster.key);
+    return [{ poster, score: result.vote_average ?? 0, votes: result.vote_count ?? 0 }];
+  });
+};
+
 /**
- * Alternates movies and shows so the scene mixes both, skipping titles
- * without a poster and repeats.
+ * Takes the best-rated well-known title out of the list, or the most popular
+ * one when none scores well enough: the chapter featuring it names it and
+ * shows its rating, so it should be a title people liked.
+ */
+const takeFeatured = (list: Candidate[]) => {
+  const eligible = list.filter(
+    (c) => c.score >= FEATURED_MIN_SCORE && c.votes >= FEATURED_MIN_VOTES,
+  );
+  const featured = eligible.reduce<Candidate | undefined>(
+    (best, c) => (!best || c.score > best.score ? c : best),
+    undefined,
+  ) ?? list[0];
+  return {
+    featured: featured?.poster,
+    rest: list.filter((c) => c !== featured).map((c) => c.poster),
+  };
+};
+
+/**
+ * The scene's posters: a featured movie first and a featured show second
+ * (LOG_FEATURED_INDEX and TV_FEATURED_INDEX in layouts.ts), then the rest
+ * alternating movies and shows so the scene mixes both. Titles without a
+ * poster and repeats are skipped.
  */
 export const selectLandingPosters = (
   movies: TmdbSearchResult[],
   shows: TmdbSearchResult[],
   count: number = LANDING_POSTER_COUNT,
 ): LandingPoster[] => {
-  const posters: LandingPoster[] = [];
-  const seen = new Set<string>();
-  const length = Math.max(movies.length, shows.length);
+  const movie = takeFeatured(candidates(movies, "movie"));
+  const show = takeFeatured(candidates(shows, "tv"));
 
-  for (let i = 0; i < length && posters.length < count; i++) {
-    const candidates = [
-      movies[i] && toPoster(movies[i], "movie"),
-      shows[i] && toPoster(shows[i], "tv"),
-    ];
-    for (const poster of candidates) {
-      if (!poster || seen.has(poster.key) || posters.length >= count) continue;
-      seen.add(poster.key);
-      posters.push(poster);
-    }
+  const posters = [movie.featured, show.featured].filter((p) => p !== undefined);
+  for (let i = 0; i < Math.max(movie.rest.length, show.rest.length); i++) {
+    posters.push(...[movie.rest[i], show.rest[i]].filter((p) => p !== undefined));
   }
-
-  return posters;
+  return posters.slice(0, count);
 };
 
 /**

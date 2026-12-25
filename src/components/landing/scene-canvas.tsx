@@ -2,17 +2,12 @@
 
 import { useRef } from "react";
 import { Canvas } from "@react-three/fiber";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
-import { useGSAP } from "@gsap/react";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { PosterCloud } from "@/components/landing/poster-cloud";
+import { gsap, ScrollTrigger, SplitText, useGSAP } from "@/lib/landing/gsap";
 import { CAMERA_FOV, CAMERA_Z } from "@/lib/landing/layouts";
 import type { LandingPoster } from "@/lib/landing/posters";
-
-gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 
 const backgroundColor = () =>
   getComputedStyle(document.documentElement).getPropertyValue("--background").trim();

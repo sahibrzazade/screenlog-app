@@ -129,22 +129,32 @@ const heroLayout = (count: number): PosterTransform[] => {
 const background = (hero: PosterTransform) =>
   at({ x: hero.x * 1.15, y: hero.y * 1.1, z: hero.z - 3, ry: hero.ry, rz: hero.rz, opacity: CONTEXT });
 
-/** Log & rate: the first poster comes to the front. */
+/**
+ * The posters the log and tv chapters bring to the front. The poster list
+ * puts a well-rated movie and show here (see selectLandingPosters), because
+ * those chapters' cards name them and show their rating.
+ */
+export const LOG_FEATURED_INDEX = 0;
+export const TV_FEATURED_INDEX = 1;
+
+/** Log & rate: the featured movie comes to the front. */
 const logLayout = (hero: PosterTransform[]) =>
   hero.map((poster, index) =>
-    index === 0
+    index === LOG_FEATURED_INDEX
       ? at({ x: 2.7, y: 0.15, z: 3, ry: -0.28, scale: 1.65, opacity: FEATURED })
       : background(poster),
   );
 
 const SEASON_COUNT = 5;
 
-/** TV: the featured poster moves aside and five "seasons" fan out beside it. */
+/** TV: the featured show comes forward and the next five posters fan out beside it as "seasons". */
 const tvLayout = (hero: PosterTransform[]) =>
   hero.map((poster, index) => {
-    if (index === 0) return at({ x: 0.9, y: 0.15, z: 2, ry: -0.15, scale: 1.3, opacity: FEATURED });
-    if (index <= SEASON_COUNT) {
-      const season = index - 1;
+    if (index === TV_FEATURED_INDEX) {
+      return at({ x: 0.9, y: 0.15, z: 2, ry: -0.15, scale: 1.3, opacity: FEATURED });
+    }
+    const season = index - TV_FEATURED_INDEX - 1;
+    if (season >= 0 && season < SEASON_COUNT) {
       return at({
         x: 2.6 + season * 0.85,
         y: 0.1 - season * 0.06,

@@ -24,12 +24,16 @@ const posters: LandingPoster[] = [
   {
     key: "movie-1",
     title: "One",
+    year: "2024",
+    rating: 4,
     src: "https://image.tmdb.org/t/p/w342/1.jpg",
     thumbSrc: "https://image.tmdb.org/t/p/w154/1.jpg",
   },
   {
     key: "tv-2",
     title: "Two",
+    year: null,
+    rating: null,
     src: "https://image.tmdb.org/t/p/w342/2.jpg",
     thumbSrc: "https://image.tmdb.org/t/p/w154/2.jpg",
   },

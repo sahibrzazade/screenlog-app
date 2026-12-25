@@ -2,8 +2,14 @@ import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 
-// Async server component (TMDB fetch); covered by its own tests.
+// The poster fetch and the sections built on it are covered by their own tests.
+vi.mock("@/lib/landing/posters", () => ({ getLandingPosters: () => Promise.resolve([]) }));
 vi.mock("@/components/landing/scene-loader", () => ({ SceneLoader: () => null }));
+vi.mock("@/components/landing/sections/log-rate", () => ({ LogRateSection: () => null }));
+vi.mock("@/components/landing/sections/log-rate-loader", () => ({
+  LogRateLoader: () => null,
+  featuredTitle: () => ({ title: "", year: null, rating: null }),
+}));
 
 import { Hero } from "@/components/landing/hero";
 import { Landing } from "@/components/landing/landing";

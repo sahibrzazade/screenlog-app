@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   CAMERA_Z,
   CHAPTER_COUNT,
+  LOG_FEATURED_INDEX,
+  TV_FEATURED_INDEX,
   POSTER_HEIGHT,
   POSTER_WIDTH,
   buildLayouts,
@@ -91,21 +93,32 @@ describe("buildLayouts", () => {
       });
     };
 
-    // Log features poster 0; tv features poster 0 and its five seasons.
-    const FEATURED_COUNT = { 1: 1, 2: 6 } as const;
+    // Log features the movie poster; tv features the show poster and the
+    // five posters after it as its seasons.
+    const FEATURED: Record<number, number[]> = {
+      1: [LOG_FEATURED_INDEX],
+      2: Array.from({ length: 6 }, (_, i) => TV_FEATURED_INDEX + i),
+    };
+    const split = (chapter: PosterTransform[], index: number) => {
+      const featured = FEATURED[index] ?? [];
+      return {
+        featured: chapter.filter((_, poster) => featured.includes(poster)),
+        rest: chapter.filter((_, poster) => !featured.includes(poster)),
+      };
+    };
 
     it("lights every formation evenly, apart from the featured posters", () => {
       layouts.forEach((chapter, index) => {
-        const featured = FEATURED_COUNT[index as keyof typeof FEATURED_COUNT] ?? 0;
-        expectEvenLighting(chapter.slice(featured), `chapter ${index}`);
+        expectEvenLighting(split(chapter, index).rest, `chapter ${index}`);
       });
     });
 
     it("makes the featured posters the brightest in the log and tv chapters", () => {
-      Object.entries(FEATURED_COUNT).forEach(([index, featured]) => {
-        const chapter = layouts[Number(index)];
-        const dimmestFeatured = Math.min(...chapter.slice(0, featured).map((t) => t.opacity));
-        const brightestRest = Math.max(...chapter.slice(featured).map((t) => t.opacity));
+      Object.keys(FEATURED).forEach((key) => {
+        const index = Number(key);
+        const { featured, rest } = split(layouts[index], index);
+        const dimmestFeatured = Math.min(...featured.map((t) => t.opacity));
+        const brightestRest = Math.max(...rest.map((t) => t.opacity));
         expect(dimmestFeatured, `chapter ${index}`).toBeGreaterThan(brightestRest);
       });
     });
@@ -125,6 +138,14 @@ describe("buildLayouts", () => {
     const others = log.slice(1);
     expect(others.every((t) => t.z < log[0].z)).toBe(true);
     expect(others.every((t) => t.opacity < log[0].opacity)).toBe(true);
+  });
+
+  it("brings the featured show to the front in the tv chapter", () => {
+    const tv = layouts[2];
+    const show = tv[TV_FEATURED_INDEX];
+    const crowd = tv.filter((_, poster) => poster < TV_FEATURED_INDEX || poster > TV_FEATURED_INDEX + 5);
+    expect(crowd.every((t) => t.z < show.z)).toBe(true);
+    expect(tv[LOG_FEATURED_INDEX].opacity).toBeLessThan(show.opacity);
   });
 
   it("works with fewer posters than the default", () => {
