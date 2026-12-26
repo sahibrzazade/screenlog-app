@@ -30,6 +30,7 @@ const posters: LandingPoster[] = [
     rating: 4,
     src: "https://image.tmdb.org/t/p/w342/1.jpg",
     thumbSrc: "https://image.tmdb.org/t/p/w154/1.jpg",
+    cardSrc: "https://image.tmdb.org/t/p/w185/1.jpg",
   },
   {
     key: "tv-2",
@@ -40,6 +41,7 @@ const posters: LandingPoster[] = [
     rating: null,
     src: "https://image.tmdb.org/t/p/w342/2.jpg",
     thumbSrc: "https://image.tmdb.org/t/p/w154/2.jpg",
+    cardSrc: "https://image.tmdb.org/t/p/w185/2.jpg",
   },
 ];
 

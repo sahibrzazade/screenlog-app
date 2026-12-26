@@ -36,6 +36,7 @@ const poster = (key: string, title: string): LandingPoster => ({
   rating: 4.5,
   src: `${tmdb}/w342/${key}.jpg`,
   thumbSrc: `${tmdb}/w154/${key}.jpg`,
+  cardSrc: `${tmdb}/w185/${key}.jpg`,
 });
 
 const season = (number: number, rating: number | null): LandingSeason => ({

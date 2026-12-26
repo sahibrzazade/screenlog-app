@@ -3,8 +3,12 @@ import { posterUrl } from "@/lib/tmdb/images";
 import type { TmdbMediaType, TmdbSearchResult } from "@/lib/tmdb/types";
 
 /**
- * A poster for the landing page, on TMDB's image CDN: `src` for the 3D
- * scene, `thumbSrc` for the small tiles of the static collage.
+ * A poster for the landing page, on TMDB's image CDN, in one size per use.
+ * `src` (w342) is only ever loaded by the 3D scene, as a CORS-mode WebGL
+ * texture; page images use `thumbSrc` (w154) or `cardSrc` (w185) and load
+ * plain. Never show `src` as a page image: the browser would cache a plain
+ * copy that then fails the scene's CORS check (TMDB sends its CORS header
+ * only to requests that ask for it). No other page of the app uses w342.
  */
 export type LandingPoster = {
   key: string;
@@ -18,6 +22,7 @@ export type LandingPoster = {
   rating: number | null;
   src: string;
   thumbSrc: string;
+  cardSrc: string;
 };
 
 /** How many posters the landing scene shows. */
@@ -38,7 +43,8 @@ const toPoster = (
 ): LandingPoster | null => {
   const src = posterUrl(result.poster_path, "w342");
   const thumbSrc = posterUrl(result.poster_path, "w154");
-  if (!src || !thumbSrc) return null;
+  const cardSrc = posterUrl(result.poster_path, "w185");
+  if (!src || !thumbSrc || !cardSrc) return null;
   return {
     key: `${mediaType}-${result.id}`,
     id: result.id,
@@ -48,6 +54,7 @@ const toPoster = (
     rating: result.vote_count ? starRating(result.vote_average ?? 0) : null,
     src,
     thumbSrc,
+    cardSrc,
   };
 };
 

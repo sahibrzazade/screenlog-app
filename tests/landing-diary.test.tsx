@@ -35,6 +35,7 @@ const poster = (index: number): LandingPoster => ({
   rating: 3.5,
   src: `${tmdb}/w342/${index}.jpg`,
   thumbSrc: `${tmdb}/w154/${index}.jpg`,
+  cardSrc: `${tmdb}/w185/${index}.jpg`,
 });
 
 const TODAY = new Date("2026-12-25T12:00:00Z");

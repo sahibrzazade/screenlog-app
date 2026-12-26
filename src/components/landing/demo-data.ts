@@ -34,6 +34,17 @@ export const DEMO_DIARY = {
   fallbackTitles: ["Northbound", "Harbor Lights", "Paper Moons", "The Long Field", "Night Shift"],
 };
 
+/** A made-up viewer's watchlist, one list (general name) and profile. */
+export const DEMO_LISTS = {
+  /** Poster slots per list card, as on the real profile (LIST_CARD_POSTERS). */
+  postersPerList: 4,
+  username: "nightowl",
+  lists: [
+    { key: "watchlist", title: "Watchlist", count: 24 },
+    { key: "weekend", title: "Weekend picks", count: 11 },
+  ],
+};
+
 /** Made up, shown only when TMDB fails, so its ratings are made up too. */
 export const DEMO_TV = {
   fallbackTitle: "Harbor Lights",

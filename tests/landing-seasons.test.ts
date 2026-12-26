@@ -35,6 +35,7 @@ const showPoster: LandingPoster = {
   rating: 4.5,
   src: `${tmdb}/w342/show.jpg`,
   thumbSrc: `${tmdb}/w154/show.jpg`,
+  cardSrc: `${tmdb}/w185/show.jpg`,
 };
 
 const TODAY = new Date("2026-12-25");

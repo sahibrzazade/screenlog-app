@@ -7,6 +7,11 @@ vi.mock("@/lib/landing/posters", () => ({ getLandingPosters: () => Promise.resol
 vi.mock("@/lib/landing/seasons", () => ({ getLandingSeasons: () => Promise.resolve([]) }));
 vi.mock("@/components/landing/sections/tv-seasons", () => ({ TvSeasonsSection: () => null }));
 vi.mock("@/components/landing/sections/diary", () => ({ DiarySection: () => null }));
+vi.mock("@/components/landing/sections/lists", () => ({ ListsSection: () => null }));
+vi.mock("@/components/landing/sections/lists-loader", () => ({
+  ListsLoader: () => null,
+  listsDemo: () => ({ username: "", lists: [], topMovies: [] }),
+}));
 vi.mock("@/components/landing/sections/diary-loader", () => ({
   DiaryLoader: () => null,
   diaryEntries: () => [],

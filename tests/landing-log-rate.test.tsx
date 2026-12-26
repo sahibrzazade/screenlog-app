@@ -33,6 +33,7 @@ const poster = (title: string, year: string | null, rating: number | null): Land
   rating,
   src: "https://image.tmdb.org/t/p/w342/x.jpg",
   thumbSrc: "https://image.tmdb.org/t/p/w154/x.jpg",
+  cardSrc: "https://image.tmdb.org/t/p/w185/x.jpg",
 });
 
 describe("featuredTitle", () => {
