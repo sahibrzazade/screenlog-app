@@ -8,6 +8,11 @@ vi.mock("@/lib/landing/seasons", () => ({ getLandingSeasons: () => Promise.resol
 vi.mock("@/components/landing/sections/tv-seasons", () => ({ TvSeasonsSection: () => null }));
 vi.mock("@/components/landing/sections/diary", () => ({ DiarySection: () => null }));
 vi.mock("@/components/landing/sections/lists", () => ({ ListsSection: () => null }));
+vi.mock("@/components/landing/sections/social", () => ({ SocialSection: () => null }));
+vi.mock("@/components/landing/sections/social-loader", () => ({
+  SocialLoader: () => null,
+  socialFeed: () => [],
+}));
 vi.mock("@/components/landing/sections/lists-loader", () => ({
   ListsLoader: () => null,
   listsDemo: () => ({ username: "", lists: [], topMovies: [] }),
