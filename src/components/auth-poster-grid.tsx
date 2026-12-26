@@ -23,6 +23,8 @@ export const AuthPosterGrid = ({ posterPaths }: AuthPosterGridProps) => (
             alt=""
             width={154}
             height={231}
+            // Atmosphere only: never compete with the page's headline (LCP).
+            fetchPriority="low"
             className="h-full w-full object-cover"
           />
         </div>
