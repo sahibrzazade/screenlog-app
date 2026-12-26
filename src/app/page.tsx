@@ -8,11 +8,12 @@ import { HomeSection } from "@/components/home-section";
 import { MediaRow } from "@/components/media-row";
 import { ActivityFeed } from "@/components/activity-feed";
 import { getActivityFeed } from "@/lib/activity";
-import { Landing } from "@/components/landing/landing";
+import { redirect } from "next/navigation";
 
 /**
  * Home is the personal page for signed-in users; browse content (mood
- * picker, popular rows) lives on /discover. Guests get the landing page.
+ * picker, popular rows) lives on /discover. Guests never reach it: the proxy
+ * serves them the landing page (src/app/welcome) at `/`.
  */
 const Home = async () => {
   const supabase = await createClient();
@@ -20,7 +21,8 @@ const Home = async () => {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return <Landing />;
+  // Only if the proxy saw a session this render does not (it just expired).
+  if (!user) redirect("/login");
 
   const [watchlistItems, diaryData, profile, activity] = await Promise.all([
     getWatchlistItems(supabase, user.id),
@@ -42,7 +44,10 @@ const Home = async () => {
   return (
     <main>
       <section className="relative flex min-h-[70vh] items-center justify-center overflow-hidden border-b border-border">
-        <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-0" />
+        <div
+          aria-hidden="true"
+          className="hero-backdrop pointer-events-none absolute inset-0"
+        />
 
         <div className="relative mx-auto max-w-xl px-4 py-24 text-center">
           {profile?.username ? (
@@ -108,7 +113,11 @@ const Home = async () => {
             title="Pick up where you left off"
             action={
               <Link
-                href={profile?.username ? `/user/${profile.username}/watchlist` : "/watchlist"}
+                href={
+                  profile?.username
+                    ? `/user/${profile.username}/watchlist`
+                    : "/watchlist"
+                }
                 className="text-sm text-accent hover:text-accent-hover"
               >
                 See all
@@ -125,7 +134,10 @@ const Home = async () => {
 
         {activity && (
           <HomeSection title="Activity">
-            <ActivityFeed initialItems={activity.items} initialCursor={activity.nextCursor} />
+            <ActivityFeed
+              initialItems={activity.items}
+              initialCursor={activity.nextCursor}
+            />
           </HomeSection>
         )}
       </div>

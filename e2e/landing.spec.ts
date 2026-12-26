@@ -24,6 +24,8 @@ test("guests see the landing page and can head to sign up", async ({
   page,
 }) => {
   await page.goto("/");
+  // Served through the proxy's rewrite: the address stays `/`.
+  await expect(page).toHaveURL(/\/$/);
 
   await expect(
     page.getByRole("heading", {
@@ -72,14 +74,21 @@ test("every chapter shows its heading, and its posters load, with the 3D scene r
     await expect(await showChapter(page, id, heading)).toBeVisible();
     // Every poster the chapter shows must actually render. Broken data (an
     // empty list) or a CORS clash with the scene's textures shows up here.
-    const images = page.locator(`section#${id} img`);
-    for (const image of await images.all()) {
-      await expect(image).toHaveJSProperty("complete", true);
-      expect(
-        await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
-        `${id} poster`,
-      ).toBeGreaterThan(0);
-    }
+    // One page call per check, not one per image: with the 3D scene drawn
+    // in software, every round trip to the page is slow.
+    await expect
+      .poll(
+        () =>
+          page
+            .locator(`section#${id} img`)
+            .evaluateAll((images: HTMLImageElement[]) =>
+              images
+                .filter((img) => !img.complete || img.naturalWidth === 0)
+                .map((img) => img.src),
+            ),
+        { message: `${id} posters that did not load` },
+      )
+      .toEqual([]);
   }
 
   // The cards are built on the day's TMDB posters, so they have some to show.
@@ -136,6 +145,37 @@ test("with reduced motion the landing page shows a static poster collage, no 3D"
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("main img").first()).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
+});
+
+test("the landing route has one address: opening it directly goes back to /", async ({
+  page,
+}) => {
+  await page.goto("/welcome");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Every movie. Every show. Every season.",
+  );
+});
+
+test("signed-in users opening the landing route get their home page", async ({
+  page,
+}) => {
+  const user = await createTestUser();
+
+  try {
+    await logInAndWait(page, user.email);
+    await page.goto("/welcome");
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: `Welcome back, ${user.username}`,
+      }),
+    ).toBeVisible();
+  } finally {
+    await deleteTestUser(user);
+  }
 });
 
 test("signed-in users keep their personal home page", async ({ page }) => {
