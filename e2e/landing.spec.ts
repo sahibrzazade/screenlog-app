@@ -1,20 +1,49 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { createTestUser, deleteTestUser, logInAndWait } from "./helpers";
 
-test("guests see the landing page and can head to sign up", async ({ page }) => {
+// The scroll story's chapters, in page order.
+const CHAPTERS = [
+  { id: "log", heading: "Log it in seconds." },
+  { id: "tv", heading: "Rate every season on its own." },
+  { id: "diary", heading: "Every watch, in order." },
+  { id: "lists", heading: "Keep track of what's next." },
+  { id: "social", heading: "See what your friends are watching." },
+  { id: "start", heading: "Start your diary today." },
+];
+
+/** Brings a chapter's stage on screen and returns its heading. */
+const showChapter = async (page: Page, id: string, heading: string) => {
+  const section = page.locator(`section#${id}`);
+  await section.scrollIntoViewIfNeeded();
+  // Scroll on into the chapter's hold, where its stage sticks to the viewport.
+  await page.mouse.wheel(0, 400);
+  return section.getByRole("heading", { level: 2, name: heading });
+};
+
+test("guests see the landing page and can head to sign up", async ({
+  page,
+}) => {
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Every movie. Every show. Every season." }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Every movie. Every show. Every season.",
+    }),
   ).toBeVisible();
 
   // The final call to action repeats this link at the bottom; use the hero's.
-  await page.locator('[data-chapter="0"]').getByRole("link", { name: "Start logging" }).click();
+  await page
+    .locator('[data-chapter="0"]')
+    .getByRole("link", { name: "Start logging" })
+    .click();
   await expect(page).toHaveURL(/\/signup$/);
 });
 
 // Scrolls the whole page, through every chapter and back, with the 3D scene running.
-test("the landing page mounts the 3D scene and scrolls without console errors", async ({ page }) => {
+test("the landing page mounts the 3D scene and scrolls without console errors", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -33,7 +62,74 @@ test("the landing page mounts the 3D scene and scrolls without console errors", 
   expect(errors).toEqual([]);
 });
 
-test("with reduced motion the landing page shows a static poster collage, no 3D", async ({ page }) => {
+test("every chapter shows its heading, and its posters load, with the 3D scene running", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("canvas")).toHaveCount(1);
+
+  for (const { id, heading } of CHAPTERS) {
+    await expect(await showChapter(page, id, heading)).toBeVisible();
+    // Every poster the chapter shows must actually render. Broken data (an
+    // empty list) or a CORS clash with the scene's textures shows up here.
+    const images = page.locator(`section#${id} img`);
+    for (const image of await images.all()) {
+      await expect(image).toHaveJSProperty("complete", true);
+      expect(
+        await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
+        `${id} poster`,
+      ).toBeGreaterThan(0);
+    }
+  }
+
+  // The cards are built on the day's TMDB posters, so they have some to show.
+  await expect(page.locator("section#diary img")).toHaveCount(5);
+  await expect(page.locator("section#lists img")).toHaveCount(12);
+});
+
+test("with reduced motion every chapter shows at once, without animating in", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  for (const { id, heading } of CHAPTERS) {
+    const title = await showChapter(page, id, heading);
+    await expect(title).toBeVisible();
+    await expect(title).toHaveCSS("opacity", "1");
+  }
+});
+
+test("the keyboard reaches every call to action, in page order", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  // Tab through the page, noting each link focused inside the landing page.
+  const reached: string[] = [];
+  for (let press = 0; press < 40 && reached.length < 5; press++) {
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => {
+      const element = document.activeElement;
+      return element instanceof HTMLAnchorElement && element.closest("main")
+        ? `${element.textContent?.trim()} → ${element.getAttribute("href")}`
+        : null;
+    });
+    if (focused) reached.push(focused);
+  }
+
+  expect(reached).toEqual([
+    "Start logging → /signup",
+    "Browse titles → /discover",
+    "Log in → /login",
+    "Start logging → /signup",
+    "Log in → /login",
+  ]);
+});
+
+test("with reduced motion the landing page shows a static poster collage, no 3D", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
 
@@ -50,9 +146,14 @@ test("signed-in users keep their personal home page", async ({ page }) => {
     await page.goto("/");
 
     await expect(
-      page.getByRole("heading", { level: 1, name: `Welcome back, ${user.username}` }),
+      page.getByRole("heading", {
+        level: 1,
+        name: `Welcome back, ${user.username}`,
+      }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Start logging" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Start logging" })).toHaveCount(
+      0,
+    );
   } finally {
     await deleteTestUser(user);
   }
