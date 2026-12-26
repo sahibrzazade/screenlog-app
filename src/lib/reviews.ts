@@ -16,7 +16,7 @@ type ReviewLogRow = {
   user_id: string;
   rating: number | string | null;
   review: string | null;
-  watched_date: string;
+  watched_date: string | null;
   /** Only selected from show_logs (migration 0017). */
   status?: string;
 };

@@ -17,7 +17,7 @@ type LogShowFormProps = {
     id: string;
     rating: number | null;
     review: string | null;
-    watchedDate: string;
+    watchedDate: string | null;
     status: ShowStatus;
   } | null;
 };

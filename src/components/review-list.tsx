@@ -20,7 +20,7 @@ export type Review = {
   avatarUrl: string | null;
   rating: number | null;
   review: string | null;
-  watchedDate: string;
+  watchedDate: string | null;
   /** Show reviews only: the reviewer marked the show dropped. */
   dropped?: boolean;
 };

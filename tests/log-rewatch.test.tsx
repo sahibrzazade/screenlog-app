@@ -162,4 +162,17 @@ describe("Watched N times", () => {
     expect(screen.getByText("Delete this watch?")).toBeInTheDocument();
     expect(screen.getByText(/Your watch of 2 Mar 2025/)).toBeInTheDocument();
   });
+
+  it("says No date for an undated watch, in the list, the modal and the delete confirmation", () => {
+    const undated: OwnWatch = { ...first, watchedDate: null };
+    renderMovie([latest, undated]);
+    fireEvent.click(screen.getByRole("button", { name: "Watched 2 times" }));
+
+    const row = screen.getByRole("button", { name: /No date/ });
+    fireEvent.click(row);
+    expect(within(modal()).getByText("Watched, no date")).toBeInTheDocument();
+
+    fireEvent.click(within(modal()).getByRole("button", { name: "Delete" }));
+    expect(screen.getByText(/This undated watch and its rating/)).toBeInTheDocument();
+  });
 });

@@ -20,7 +20,7 @@ export type DiaryEntryData = {
   posterPath: string | null;
   rating: number | null;
   review: string | null;
-  watchedDate?: string;
+  watchedDate?: string | null;
   href: string;
   dropped?: boolean;
 };

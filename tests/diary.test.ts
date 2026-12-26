@@ -56,6 +56,37 @@ describe("getDiaryData links", () => {
     expect(movies.map((e) => [e.id, e.rating])).toEqual([["m-latest", 5]]);
     expect(shows.map((e) => e.id)).toEqual(["s-latest"]);
   });
+
+  it("includes undated logs as watched titles, after the dated ones", async () => {
+    const { movies } = await getDiaryData(
+      fakeSupabase({
+        movie_logs: [
+          { ...logRow, id: "undated", tmdb_movie_id: 1, watched_date: null, created_at: "2026-12-26T00:00:00Z" },
+          { ...logRow, id: "dated", tmdb_movie_id: 2, watched_date: "2023-04-01" },
+        ],
+      }),
+      "user",
+    );
+
+    expect(movies.map((e) => [e.id, e.watchedDate])).toEqual([
+      ["dated", "2023-04-01"],
+      ["undated", null],
+    ]);
+  });
+
+  it("keeps a title's dated watch over a newer undated one", async () => {
+    const { movies } = await getDiaryData(
+      fakeSupabase({
+        movie_logs: [
+          { ...logRow, id: "undated", tmdb_movie_id: 1, watched_date: null, created_at: "2026-12-26T00:00:00Z" },
+          { ...logRow, id: "dated", tmdb_movie_id: 1, watched_date: "2023-04-01" },
+        ],
+      }),
+      "user",
+    );
+
+    expect(movies.map((e) => e.id)).toEqual(["dated"]);
+  });
 });
 
 describe("latestPerTitle", () => {
@@ -120,6 +151,16 @@ describe("sortDiaryEntries", () => {
     ];
 
     expect(sortDiaryEntries(entries).map((e) => e.id)).toEqual(["later", "earlier"]);
+  });
+
+  it("puts undated entries after every dated one, newest createdAt first", () => {
+    const entries = [
+      entry({ id: "undated-old", watchedDate: null, createdAt: "2026-01-01T00:00:00Z" }),
+      entry({ id: "dated", watchedDate: "2019-01-01" }),
+      entry({ id: "undated-new", watchedDate: null, createdAt: "2026-12-01T00:00:00Z" }),
+    ];
+
+    expect(sortDiaryEntries(entries).map((e) => e.id)).toEqual(["dated", "undated-new", "undated-old"]);
   });
 
   it("does not mutate the input array", () => {

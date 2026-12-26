@@ -46,7 +46,7 @@ export const getFriendsWhoWatched = async (
     .select(columns)
     .match(match)
     .in("user_id", followedIds)
-    .order("watched_date", { ascending: false })
+    .order("watched_date", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
   const logs = data as FriendLogRow[] | null;
 

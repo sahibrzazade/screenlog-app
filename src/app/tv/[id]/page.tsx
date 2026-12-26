@@ -60,7 +60,8 @@ const ShowPage = async ({ params, searchParams }: ShowPageProps) => {
         .eq("tmdb_show_id", showId)
         // Oldest first, so each season's latest watch is the one
         // Object.fromEntries keeps (a season can be logged more than once).
-        .order("watched_date", { ascending: true })
+        // Undated watches come first, so a dated one wins.
+        .order("watched_date", { ascending: true, nullsFirst: true })
         .order("created_at", { ascending: true })
     : { data: null };
 

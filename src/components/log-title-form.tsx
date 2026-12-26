@@ -25,7 +25,8 @@ type LogData = {
   id: string;
   rating: number | null;
   review: string | null;
-  watchedDate: string;
+  /** Null when logged without a date (migration 0023). */
+  watchedDate: string | null;
   /** Shows only (completed / dropped). */
   status?: ShowStatus;
 };
@@ -318,7 +319,9 @@ export const LogTitleForm = ({
   const modalSubtitle = isNewWatch
     ? "New watch"
     : rewatchable && modalLog
-      ? `Watched ${formatWatchDate(modalLog.watchedDate)}`
+      ? modalLog.watchedDate
+        ? `Watched ${formatWatchDate(modalLog.watchedDate)}`
+        : "Watched, no date"
       : null;
 
   // Shows read "Completed" / "Dropped"; movies and seasons "Watched".
@@ -434,7 +437,7 @@ export const LogTitleForm = ({
                     >
                       <span className="text-xs text-muted-foreground">
                         <span className="sr-only">Edit watch of </span>
-                        {formatWatchDate(watch.watchedDate)}
+                        {watch.watchedDate ? formatWatchDate(watch.watchedDate) : "No date"}
                       </span>
                       <span className="flex items-center gap-2">
                         {watch.rating !== null ? (
@@ -672,7 +675,11 @@ export const LogTitleForm = ({
           title={watchCount > 1 ? "Delete this watch?" : "Delete your rating and review?"}
           description={
             watchCount > 1
-              ? `Your watch of ${formatWatchDate(deleteTarget.watchedDate)} and its rating and review will be deleted. This can't be undone.`
+              ? `${
+                  deleteTarget.watchedDate
+                    ? `Your watch of ${formatWatchDate(deleteTarget.watchedDate)}`
+                    : "This undated watch"
+                } and its rating and review will be deleted. This can't be undone.`
               : "This can't be undone."
           }
           error={deleteState && "error" in deleteState ? deleteState.error : undefined}

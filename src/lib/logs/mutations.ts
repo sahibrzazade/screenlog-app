@@ -51,7 +51,10 @@ export const parseLogId = (value: FormDataEntryValue | null): string | null | un
 /** Filter for the user's logs of the target's title. */
 const ownTitle = (userId: string, target: LogTarget) => ({ user_id: userId, ...target.match });
 
-/** The id of the user's latest watch of the title (newest date, then newest log), or null. */
+/**
+ * The id of the user's latest watch of the title (newest date, then newest
+ * log; undated watches count as oldest), or null.
+ */
 const findLatestLogId = async (
   supabase: SupabaseServerClient,
   userId: string,
@@ -61,7 +64,7 @@ const findLatestLogId = async (
     .from(target.table)
     .select("id")
     .match(ownTitle(userId, target))
-    .order("watched_date", { ascending: false })
+    .order("watched_date", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

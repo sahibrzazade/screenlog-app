@@ -12,7 +12,7 @@ import {
   type StatsLog,
 } from "@/lib/stats";
 
-const movie = (tmdbId: number, watchedDate: string, rating: number | null = null): StatsLog => ({
+const movie = (tmdbId: number, watchedDate: string | null, rating: number | null = null): StatsLog => ({
   kind: "movie",
   tmdbId,
   rating,
@@ -21,7 +21,7 @@ const movie = (tmdbId: number, watchedDate: string, rating: number | null = null
 const season = (
   tmdbId: number,
   seasonNumber: number,
-  watchedDate: string,
+  watchedDate: string | null,
   rating: number | null = null,
   rewatch = false,
 ): StatsLog => ({
@@ -88,12 +88,22 @@ describe("statsYears", () => {
     const logs = [movie(1, "2023-05-01"), season(1396, 1, "2024-02-01"), movie(1, "2024-03-01")];
     expect(statsYears(logs, 2026)).toEqual([2026, 2024, 2023]);
   });
+
+  it("leaves undated logs out of the years", () => {
+    expect(statsYears([movie(1, null), movie(2, "2023-05-01")], 2026)).toEqual([2026, 2023]);
+  });
 });
 
 describe("logsInPeriod", () => {
   it("keeps only the given year's logs, or all of them", () => {
     const logs = [movie(1, "2024-12-31"), movie(2, "2025-01-01")];
     expect(logsInPeriod(logs, 2025)).toEqual([logs[1]]);
+    expect(logsInPeriod(logs, "all")).toEqual(logs);
+  });
+
+  it("counts undated logs in all time only", () => {
+    const logs = [movie(1, null), movie(2, "2026-01-01")];
+    expect(logsInPeriod(logs, 2026)).toEqual([logs[1]]);
     expect(logsInPeriod(logs, "all")).toEqual(logs);
   });
 });
@@ -177,6 +187,11 @@ describe("computeTotals", () => {
     expect(computeTotals(logs, runtimes).showMinutes).toBe(1800);
   });
 
+  it("counts undated logs like dated ones", () => {
+    const totals = computeTotals([movie(1, null), season(1396, 1, null)], runtimes);
+    expect(totals).toMatchObject({ films: 1, shows: 1, movieMinutes: 150, showMinutes: 300 });
+  });
+
   it("treats missing runtimes as 0", () => {
     const logs = [movie(999, "2026-01-01"), season(42, 1, "2026-01-01"), season(1396, 9, "2026-01-01")];
     expect(computeTotals(logs, runtimes)).toEqual({ films: 1, shows: 2, hours: 0, movieMinutes: 0, showMinutes: 0 });
@@ -226,6 +241,14 @@ describe("activityBars", () => {
 
   it("returns no bars for all time with no logs", () => {
     expect(activityBars([], "all")).toEqual([]);
+  });
+
+  it("gives undated logs no bar", () => {
+    expect(activityBars([movie(1, null)], "all")).toEqual([]);
+    expect(activityBars([movie(1, null), movie(2, "2024-02-01")], "all")).toEqual([
+      { label: "2024", count: 1, films: 1, tv: 0 },
+    ]);
+    expect(activityBars([movie(1, null)], 2026).every((bar) => bar.count === 0)).toBe(true);
   });
 });
 

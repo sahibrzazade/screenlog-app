@@ -80,6 +80,7 @@ type LogRow = {
   id: string;
   rating: number | string | null;
   review: string | null;
+  /** Never null here: the query leaves undated logs out. */
   watched_date: string;
   created_at: string;
   /** Selected from movie_logs and season_logs only. */
@@ -144,8 +145,8 @@ const fetchShowTitle = async (id: number): Promise<ShowTitle> => {
 };
 
 /**
- * One page of a user's diary: their movie, show and season logs in one list,
- * newest watch date first. Titles are resolved from TMDB for this page only.
+ * One page of a user's diary: their dated movie, show and season logs in one
+ * list, newest watch date first. Titles are resolved from TMDB for this page only.
  */
 export const getDiaryPage = async (
   supabase: SupabaseClient,
@@ -162,6 +163,8 @@ export const getDiaryPage = async (
       .from(table)
       .select(`id, rating, review, watched_date, created_at, ${columns}`)
       .eq("user_id", userId)
+      // Undated logs (migration 0023) are watched titles, not diary entries.
+      .not("watched_date", "is", null)
       .order("watched_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(DIARY_PAGE_SIZE + 1);
@@ -243,11 +246,15 @@ export const getDiaryPage = async (
   return { entries, nextCursor };
 };
 
-/** How many logs the user has across the three tables, for the diary header. */
+/** How many dated logs the user has across the three tables, for the diary header. */
 export const getDiaryCount = async (supabase: SupabaseClient, userId: string) => {
   const results = await Promise.all(
     ["movie_logs", "show_logs", "season_logs"].map((table) =>
-      supabase.from(table).select("id", { count: "exact", head: true }).eq("user_id", userId),
+      supabase
+        .from(table)
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .not("watched_date", "is", null),
     ),
   );
   return results.reduce((sum, { count }) => sum + (count ?? 0), 0);
