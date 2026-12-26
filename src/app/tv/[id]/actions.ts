@@ -14,6 +14,7 @@ import {
   type RatingState,
   type WatchedState,
 } from "@/lib/logs/mutations";
+import { watchedDateInput } from "@/lib/validation/log-fields";
 import { showLogSchema } from "@/lib/validation/show-log";
 import { seasonLogSchema } from "@/lib/validation/season-log";
 import { ratingSchema } from "@/lib/validation/rating";
@@ -57,7 +58,7 @@ export const logShow = async (
   const parsed = showLogSchema.safeParse({
     tmdbShowId: formData.get("tmdbShowId"),
     review: formData.get("review"),
-    watchedDate: formData.get("watchedDate"),
+    watchedDate: watchedDateInput(formData),
     status: formData.get("dropped") === "on" ? "dropped" : "completed",
   });
 
@@ -140,7 +141,7 @@ export const logSeason = async (
     tmdbShowId: formData.get("tmdbShowId"),
     seasonNumber: formData.get("seasonNumber"),
     review: formData.get("review"),
-    watchedDate: formData.get("watchedDate"),
+    watchedDate: watchedDateInput(formData),
   });
 
   if (!parsed.success) {

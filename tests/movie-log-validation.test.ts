@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { watchedDateInput } from "@/lib/validation/log-fields";
 import { movieLogSchema } from "@/lib/validation/movie-log";
 
 const validInput = {
@@ -41,5 +42,39 @@ describe("movieLogSchema", () => {
   it("rejects a review over the max length", () => {
     const result = movieLogSchema.safeParse({ ...validInput, review: "a".repeat(2001) });
     expect(result.success).toBe(false);
+  });
+
+  it("accepts a log without a date", () => {
+    const result = movieLogSchema.safeParse({ ...validInput, watchedDate: null });
+    expect(result.success && result.data.watchedDate).toBeNull();
+  });
+
+  it("still rejects a malformed or empty date when one is given", () => {
+    for (const watchedDate of ["", "01/01/2020", "2020-1-1"]) {
+      expect(movieLogSchema.safeParse({ ...validInput, watchedDate }).success).toBe(false);
+    }
+  });
+});
+
+describe("watchedDateInput", () => {
+  const form = (fields: Record<string, string>) => {
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(fields)) formData.set(key, value);
+    return formData;
+  };
+
+  it("reads the date when Add to diary is ticked", () => {
+    expect(watchedDateInput(form({ hasWatchedDate: "on", watchedDate: "2023-04-01" }))).toBe("2023-04-01");
+  });
+
+  it("ignores any date when the box is unticked", () => {
+    expect(watchedDateInput(form({ watchedDate: "2023-04-01" }))).toBeNull();
+    expect(watchedDateInput(form({}))).toBeNull();
+  });
+
+  it("reads a ticked box with no date as empty, which the schema rejects", () => {
+    const watchedDate = watchedDateInput(form({ hasWatchedDate: "on" }));
+    expect(watchedDate).toBe("");
+    expect(movieLogSchema.safeParse({ ...validInput, watchedDate }).success).toBe(false);
   });
 });

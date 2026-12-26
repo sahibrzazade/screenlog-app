@@ -79,6 +79,84 @@ type LogTitleFormProps = {
 type ModalTarget = "current" | "new" | { watchId: string };
 
 /**
+ * The log form's optional date: an "Add to diary" checkbox that, unticked,
+ * saves the log without a date (migration 0023), and the date input it
+ * enables. The input stays in place while disabled, so ticking the box
+ * doesn't shift the form.
+ * Mount it inside the keyed `<form>`: a new key starts it from its defaults.
+ */
+const WatchedDateField = ({
+  idPrefix,
+  label,
+  defaultChecked,
+  defaultDate,
+}: {
+  idPrefix: string;
+  label: string;
+  defaultChecked: boolean;
+  defaultDate: string;
+}) => {
+  // Mirrors the (uncontrolled) checkbox, only to enable the date input.
+  const [hasDate, setHasDate] = useState(defaultChecked);
+  const checkboxRef = useRef<HTMLInputElement>(null);
+
+  // React 19 resets the form after a successful action, putting the checkbox
+  // back to its default: follow it there, once the reset has applied.
+  useEffect(() => {
+    const form = checkboxRef.current?.form;
+    if (!form) return;
+    const sync = () =>
+      setTimeout(() => {
+        if (checkboxRef.current) setHasDate(checkboxRef.current.checked);
+      });
+    form.addEventListener("reset", sync);
+    return () => form.removeEventListener("reset", sync);
+  }, []);
+
+  const hintId = `${idPrefix}-diary-hint`;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium">
+          <input
+            ref={checkboxRef}
+            type="checkbox"
+            name="hasWatchedDate"
+            defaultChecked={defaultChecked}
+            onChange={(event) => setHasDate(event.target.checked)}
+            aria-describedby={hintId}
+            className="size-4 cursor-pointer accent-accent"
+          />
+          Add to diary
+        </label>
+        <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+          Untick if you don&apos;t remember when you watched it.
+        </p>
+      </div>
+      <div>
+        <label
+          htmlFor="watchedDate"
+          className={`mb-1 block text-sm font-medium ${hasDate ? "" : "text-muted-foreground"}`}
+        >
+          {label}
+        </label>
+        <input
+          id="watchedDate"
+          name="watchedDate"
+          type="date"
+          required
+          disabled={!hasDate}
+          defaultValue={defaultDate}
+          max={todayIso()}
+          className="rounded-md border border-border bg-surface px-3 py-1.5 text-foreground focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        />
+      </div>
+    </div>
+  );
+};
+
+/**
  * Shared movie/show/season "log" widget: a compact sidebar card (watched
  * toggle + star rating + edit/delete) that opens a modal for the full log form
  * (watched date + optional review). Movies and seasons can be logged more
@@ -548,20 +626,14 @@ export const LogTitleForm = ({
               {Object.entries(extraFields ?? {}).map(([key, value]) => (
                 <input key={key} type="hidden" name={key} value={value} />
               ))}
-              <div>
-                <label htmlFor="watchedDate" className="mb-1 block text-sm font-medium">
-                  {droppable && dropped ? "Date dropped" : watchedDateLabel}
-                </label>
-                <input
-                  id="watchedDate"
-                  name="watchedDate"
-                  type="date"
-                  required
-                  defaultValue={modalLog?.watchedDate ?? todayIso()}
-                  max={todayIso()}
-                  className="rounded-md border border-border bg-surface px-3 py-1.5 text-foreground focus:border-accent focus:outline-none"
-                />
-              </div>
+              <WatchedDateField
+                idPrefix={formId}
+                label={droppable && dropped ? "Date dropped" : watchedDateLabel}
+                // A new watch (or a first log) starts dated today; an existing
+                // log keeps what it was saved with, undated included.
+                defaultChecked={modalLog === null || modalLog.watchedDate !== null}
+                defaultDate={modalLog?.watchedDate ?? todayIso()}
+              />
               {rewatchable && (
                 <div>
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium">

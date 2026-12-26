@@ -104,14 +104,15 @@ const writeLog = async (
 };
 
 /**
- * Saves the review + watched date (plus any table-specific `extra` columns,
- * e.g. a show's `status`), leaving the rating column untouched.
+ * Saves the review + watched date (null: the user left the date out), plus
+ * any table-specific `extra` columns, e.g. a show's `status`, leaving the
+ * rating column untouched.
  */
 export const saveLog = async (
   target: LogTarget,
   rawLogId: FormDataEntryValue | null,
   review: string | null,
-  watchedDate: string,
+  watchedDate: string | null,
   extra: Record<string, string | boolean> = {},
 ): Promise<MutationState> => {
   const logId = parseLogId(rawLogId);
@@ -139,7 +140,7 @@ export const saveLog = async (
 export const addWatch = async (
   target: LogTarget,
   review: string | null,
-  watchedDate: string,
+  watchedDate: string | null,
   rating: number | null,
   rewatch: boolean,
 ): Promise<MutationState> => {
@@ -169,7 +170,7 @@ export const saveWatchForm = async (
   target: LogTarget,
   formData: FormData,
   review: string | null,
-  watchedDate: string,
+  watchedDate: string | null,
 ): Promise<MutationState> => {
   const rewatch = formData.get("rewatch") === "on";
 
