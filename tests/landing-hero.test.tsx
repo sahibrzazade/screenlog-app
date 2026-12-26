@@ -9,6 +9,7 @@ vi.mock("@/components/landing/sections/tv-seasons", () => ({ TvSeasonsSection: (
 vi.mock("@/components/landing/sections/diary", () => ({ DiarySection: () => null }));
 vi.mock("@/components/landing/sections/lists", () => ({ ListsSection: () => null }));
 vi.mock("@/components/landing/sections/social", () => ({ SocialSection: () => null }));
+vi.mock("@/components/landing/sections/final-cta", () => ({ FinalCtaSection: () => null }));
 vi.mock("@/components/landing/sections/social-loader", () => ({
   SocialLoader: () => null,
   socialFeed: () => [],

@@ -8,12 +8,12 @@ test("guests see the landing page and can head to sign up", async ({ page }) => 
     page.getByRole("heading", { level: 1, name: "Every movie. Every show. Every season." }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Start logging" }).click();
+  // The final call to action repeats this link at the bottom; use the hero's.
+  await page.locator('[data-chapter="0"]').getByRole("link", { name: "Start logging" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 });
 
-// Runs on the production build, so until the feature sections land there are
-// no chapters below the hero: this covers mounting the scene and scrolling.
+// Scrolls the whole page, through every chapter and back, with the 3D scene running.
 test("the landing page mounts the 3D scene and scrolls without console errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
