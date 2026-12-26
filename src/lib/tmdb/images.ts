@@ -1,6 +1,6 @@
 const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p";
 
-type PosterSize = "w154" | "w185" | "w500";
+type PosterSize = "w154" | "w185" | "w342" | "w500";
 type ProfileSize = "w185";
 type BackdropSize = "w780" | "w1280";
 type StillSize = "w300";

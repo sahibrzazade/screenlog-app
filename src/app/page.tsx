@@ -8,13 +8,11 @@ import { HomeSection } from "@/components/home-section";
 import { MediaRow } from "@/components/media-row";
 import { ActivityFeed } from "@/components/activity-feed";
 import { getActivityFeed } from "@/lib/activity";
-import { toMediaCardItem } from "@/lib/tmdb/to-media-card-item";
-import { fetchPopularMovies, fetchPopularShows } from "@/lib/tmdb/discover";
+import { Landing } from "@/components/landing/landing";
 
 /**
- * Home is the personal page: signed-in users get their own sections, while
- * browse content (mood picker, popular rows) lives on /discover. Guests have
- * nothing personal yet, so they keep the popular rows to avoid an empty page.
+ * Home is the personal page for signed-in users; browse content (mood
+ * picker, popular rows) lives on /discover. Guests get the landing page.
  */
 const Home = async () => {
   const supabase = await createClient();
@@ -22,37 +20,24 @@ const Home = async () => {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [popularMovies, popularShows, watchlistItems, diaryData, profile, activity] =
-    await Promise.all([
-      user ? Promise.resolve(null) : fetchPopularMovies(),
-      user ? Promise.resolve(null) : fetchPopularShows(),
-      user ? getWatchlistItems(supabase, user.id) : Promise.resolve([]),
-      user
-        ? getDiaryData(supabase, user.id)
-        : Promise.resolve({ movies: [], shows: [] }),
-      user
-        ? supabase
-            .from("profiles")
-            .select("username")
-            .eq("id", user.id)
-            .single()
-            .then(({ data }) => data)
-        : Promise.resolve(null),
-      // Guests have no feed at all.
-      user ? getActivityFeed(supabase, user.id) : Promise.resolve(null),
-    ]);
+  if (!user) return <Landing />;
+
+  const [watchlistItems, diaryData, profile, activity] = await Promise.all([
+    getWatchlistItems(supabase, user.id),
+    getDiaryData(supabase, user.id),
+    supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .single()
+      .then(({ data }) => data),
+    getActivityFeed(supabase, user.id),
+  ]);
 
   const watchlistKeys = new Set(
     watchlistItems.map((item) => `${item.mediaType}-${item.id}`),
   );
   const continueWatchlistItems = watchlistItems.slice(0, 6);
-
-  const movieItems = (popularMovies?.results ?? [])
-    .slice(0, 12)
-    .map((result) => toMediaCardItem(result, "movie"));
-  const showItems = (popularShows?.results ?? [])
-    .slice(0, 12)
-    .map((result) => toMediaCardItem(result, "tv"));
 
   return (
     <main>
@@ -80,25 +65,23 @@ const Home = async () => {
               : "Track every movie and show you watch. Rate it, review it, remember it."}
           </p>
 
-          {user && (
-            <dl className="mt-6 flex items-center justify-center gap-6 font-mono text-sm text-muted-foreground">
-              <div className="flex items-center gap-1.5">
-                <Film aria-hidden="true" className="size-4" />
-                <dt className="sr-only">Films logged</dt>
-                <dd>{diaryData.movies.length} films</dd>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Tv aria-hidden="true" className="size-4" />
-                <dt className="sr-only">Shows logged</dt>
-                <dd>{diaryData.shows.length} shows</dd>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Bookmark aria-hidden="true" className="size-4" />
-                <dt className="sr-only">On your watchlist</dt>
-                <dd>{watchlistItems.length} watchlist</dd>
-              </div>
-            </dl>
-          )}
+          <dl className="mt-6 flex items-center justify-center gap-6 font-mono text-sm text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Film aria-hidden="true" className="size-4" />
+              <dt className="sr-only">Films logged</dt>
+              <dd>{diaryData.movies.length} films</dd>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Tv aria-hidden="true" className="size-4" />
+              <dt className="sr-only">Shows logged</dt>
+              <dd>{diaryData.shows.length} shows</dd>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Bookmark aria-hidden="true" className="size-4" />
+              <dt className="sr-only">On your watchlist</dt>
+              <dd>{watchlistItems.length} watchlist</dd>
+            </div>
+          </dl>
 
           <form action="/search" className="relative mx-auto mt-8 max-w-md">
             <label htmlFor="home-search" className="sr-only">
@@ -116,25 +99,6 @@ const Home = async () => {
               className="w-full rounded-md border border-border bg-surface py-2.5 pr-3 pl-9 text-foreground placeholder:text-subtle-foreground focus:border-accent focus:outline-none"
             />
           </form>
-
-          {!user && (
-            <p className="mt-6 text-sm text-muted-foreground">
-              <Link
-                href="/login"
-                className="text-accent hover:text-accent-hover"
-              >
-                Log in
-              </Link>{" "}
-              or{" "}
-              <Link
-                href="/signup"
-                className="text-accent hover:text-accent-hover"
-              >
-                sign up
-              </Link>{" "}
-              to start logging what you watch.
-            </p>
-          )}
         </div>
       </section>
 
@@ -153,7 +117,7 @@ const Home = async () => {
           >
             <MediaRow
               items={continueWatchlistItems}
-              userId={user?.id ?? null}
+              userId={user.id}
               watchlistKeys={watchlistKeys}
             />
           </HomeSection>
@@ -163,18 +127,6 @@ const Home = async () => {
           <HomeSection title="Activity">
             <ActivityFeed initialItems={activity.items} initialCursor={activity.nextCursor} />
           </HomeSection>
-        )}
-
-        {!user && (
-          <>
-            <HomeSection title="Popular movies">
-              <MediaRow items={movieItems} userId={null} watchlistKeys={watchlistKeys} />
-            </HomeSection>
-
-            <HomeSection title="Popular TV shows">
-              <MediaRow items={showItems} userId={null} watchlistKeys={watchlistKeys} />
-            </HomeSection>
-          </>
         )}
       </div>
     </main>

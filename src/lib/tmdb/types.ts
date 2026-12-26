@@ -10,6 +10,9 @@ export type TmdbSearchResult = {
   release_date?: string;
   first_air_date?: string;
   popularity?: number;
+  /** TMDB's average score out of 10, and how many votes it is from. */
+  vote_average?: number;
+  vote_count?: number;
 };
 
 export type TmdbSearchResponse = {
@@ -56,6 +59,8 @@ export type TmdbSeasonSummary = {
   episode_count: number;
   poster_path: string | null;
   air_date: string | null;
+  /** TMDB's average score out of 10; 0 when the season has no votes. */
+  vote_average?: number;
 };
 
 export type TmdbEpisode = {
