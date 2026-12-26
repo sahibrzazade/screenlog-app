@@ -12,6 +12,7 @@ import {
   type RatingState,
   type WatchedState,
 } from "@/lib/logs/mutations";
+import { watchedDateInput } from "@/lib/validation/log-fields";
 import { movieLogSchema } from "@/lib/validation/movie-log";
 import { ratingSchema } from "@/lib/validation/rating";
 
@@ -38,7 +39,7 @@ export const logMovie = async (
   const parsed = movieLogSchema.safeParse({
     tmdbMovieId: formData.get("tmdbMovieId"),
     review: formData.get("review"),
-    watchedDate: formData.get("watchedDate"),
+    watchedDate: watchedDateInput(formData),
   });
 
   if (!parsed.success) {

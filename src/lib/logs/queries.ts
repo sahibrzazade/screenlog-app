@@ -6,7 +6,8 @@ export type OwnLog = {
   id: string;
   rating: number | null;
   review: string | null;
-  watchedDate: string;
+  /** Null when the user logged it without a date (migration 0023). */
+  watchedDate: string | null;
 };
 
 /** One watch of a movie or season: its own log row (migration 0021). */
@@ -14,7 +15,7 @@ export type OwnWatch = OwnLog & { rewatch: boolean };
 
 /**
  * Every watch the signed-in user logged of a movie or season, latest first
- * (newest date, then newest log). The first is the one the log card shows.
+ * (newest date, then newest log; undated watches last). The first is the one the log card shows.
  * Empty for guests or when nothing is logged.
  */
 export const fetchOwnWatches = async (
@@ -29,7 +30,7 @@ export const fetchOwnWatches = async (
     .from(table)
     .select("id, rating, review, watched_date, rewatch")
     .match({ user_id: user.id, ...match })
-    .order("watched_date", { ascending: false })
+    .order("watched_date", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
 
   return (data ?? []).map((row) => ({

@@ -48,11 +48,11 @@ describe("mergeDiaryLogs", () => {
   });
 });
 
-type Call = { table: string; or?: string };
+type Call = { table: string; or?: string; not?: unknown[] };
 
 /**
  * Stand-in for supabase-js's query builder: every method chains, and awaiting
- * the query resolves to the table's rows. Records each table's `or` filter.
+ * the query resolves to the table's rows. Records each table's `or` and `not` filters.
  */
 const fakeSupabase = (rowsByTable: Record<string, unknown[]>, calls: Call[] = []) =>
   ({
@@ -64,6 +64,10 @@ const fakeSupabase = (rowsByTable: Record<string, unknown[]>, calls: Call[] = []
         eq: () => query,
         order: () => query,
         limit: () => query,
+        not: (...args: unknown[]) => {
+          call.not = args;
+          return query;
+        },
         or: (filter: string) => {
           call.or = filter;
           return query;
@@ -126,15 +130,36 @@ describe("getDiaryPage", () => {
       );
     }
   });
+
+  it("leaves undated logs out of every table", async () => {
+    const calls: Call[] = [];
+    await getDiaryPage(fakeSupabase({}, calls), "user");
+
+    expect(calls).toHaveLength(3);
+    for (const call of calls) {
+      expect(call.not).toEqual(["watched_date", "is", null]);
+    }
+  });
 });
 
 describe("getDiaryCount", () => {
-  it("adds up the three tables", async () => {
+  it("adds up the three tables, counting dated logs only", async () => {
     const counts: Record<string, number | null> = { movie_logs: 3, show_logs: null, season_logs: 2 };
+    const notFilters: unknown[][] = [];
     const supabase = {
-      from: (table: string) => ({ select: () => ({ eq: async () => ({ count: counts[table] }) }) }),
+      from: (table: string) => ({
+        select: () => ({
+          eq: () => ({
+            not: async (...args: unknown[]) => {
+              notFilters.push(args);
+              return { count: counts[table] };
+            },
+          }),
+        }),
+      }),
     } as unknown as SupabaseClient;
 
     expect(await getDiaryCount(supabase, "user")).toBe(5);
+    expect(notFilters).toEqual(Array(3).fill(["watched_date", "is", null]));
   });
 });

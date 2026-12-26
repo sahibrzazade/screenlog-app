@@ -200,13 +200,23 @@ describe("saveWatchForm", () => {
 });
 
 describe("saveRating", () => {
-  it("creates the first log with the rating when there is none", async () => {
+  it("creates the first log with the rating, undated, when there is none", async () => {
     const ops = useDb({ latestId: null });
 
     expect(await saveRating(target, null, 4.5, null)).toEqual({ rating: 4.5 });
     expect(writes(ops)).toEqual([
-      expect.objectContaining({ action: "insert", values: { user_id: "user-1", tmdb_movie_id: 438631, rating: 4.5 } }),
+      expect.objectContaining({
+        action: "insert",
+        values: { user_id: "user-1", tmdb_movie_id: 438631, watched_date: null, rating: 4.5 },
+      }),
     ]);
+  });
+
+  it("leaves an existing log's date alone", async () => {
+    const ops = useDb({ latestId: LATEST_ID });
+
+    await saveRating(target, null, 3, null);
+    expect(writes(ops)).toEqual([expect.objectContaining({ action: "update", values: { rating: 3 } })]);
   });
 });
 
@@ -223,6 +233,18 @@ describe("deleteLog", () => {
 });
 
 describe("toggleWatched", () => {
+  it("marks an unlogged title watched with an undated log", async () => {
+    const ops = useDb({ logs: [] });
+
+    expect(await toggleWatched(target, false)).toEqual({ isWatched: true });
+    expect(writes(ops)).toEqual([
+      expect.objectContaining({
+        action: "insert",
+        values: { user_id: "user-1", tmdb_movie_id: 438631, rating: null, review: null, watched_date: null },
+      }),
+    ]);
+  });
+
   it("adds nothing when the title is already logged", async () => {
     const ops = useDb({ logs: [{ id: LOG_ID, rating: null, review: null }] });
 

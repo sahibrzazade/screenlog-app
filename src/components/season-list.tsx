@@ -7,7 +7,7 @@ import type { TmdbSeasonSummary } from "@/lib/tmdb/types";
 export type SeasonLogSummary = {
   rating: number | null;
   review: string | null;
-  watchedDate: string;
+  watchedDate: string | null;
 };
 
 type SeasonListProps = {

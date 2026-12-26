@@ -9,7 +9,8 @@ export type DiaryEntry = {
   posterPath: string | null;
   rating: number | null;
   review: string | null;
-  watchedDate: string;
+  /** Null when logged without a date (migration 0023): watched, but not a diary entry. */
+  watchedDate: string | null;
   createdAt: string;
   href: string;
   /** Show logs only: the user marked the show dropped (migration 0017). */
@@ -18,12 +19,14 @@ export type DiaryEntry = {
 
 /**
  * Pure merge/sort: combines entries from one or more log tables, newest
- * `watchedDate` first, breaking ties with `createdAt` (also newest first).
+ * `watchedDate` first, undated entries after every dated one, breaking ties
+ * with `createdAt` (also newest first).
  */
 export const sortDiaryEntries = (entries: DiaryEntry[]): DiaryEntry[] =>
   [...entries].sort(
     (a, b) =>
-      b.watchedDate.localeCompare(a.watchedDate) ||
+      Number(a.watchedDate === null) - Number(b.watchedDate === null) ||
+      (b.watchedDate ?? "").localeCompare(a.watchedDate ?? "") ||
       b.createdAt.localeCompare(a.createdAt),
   );
 
@@ -85,7 +88,11 @@ const fetchShowTitles = (ids: number[]): Promise<Map<number, ShowTitle>> =>
     };
   });
 
-/** A user's logged movies and shows/seasons, one entry per title (its latest watch). */
+/**
+ * A user's logged movies and shows/seasons, one entry per title (its latest
+ * watch). Undated logs are included: this is every title they watched, not
+ * the diary (see `getDiaryPage` for that).
+ */
 export const getDiaryData = async (
   supabase: SupabaseClient,
   userId: string,
@@ -95,17 +102,17 @@ export const getDiaryData = async (
       .from("movie_logs")
       .select("id, tmdb_movie_id, rating, review, watched_date, created_at")
       .eq("user_id", userId)
-      .order("watched_date", { ascending: false }),
+      .order("watched_date", { ascending: false, nullsFirst: false }),
     supabase
       .from("season_logs")
       .select("id, tmdb_show_id, season_number, rating, review, watched_date, created_at")
       .eq("user_id", userId)
-      .order("watched_date", { ascending: false }),
+      .order("watched_date", { ascending: false, nullsFirst: false }),
     supabase
       .from("show_logs")
       .select("id, tmdb_show_id, rating, review, watched_date, created_at, status")
       .eq("user_id", userId)
-      .order("watched_date", { ascending: false }),
+      .order("watched_date", { ascending: false, nullsFirst: false }),
   ]);
 
   const movieIds = [...new Set((movieLogs ?? []).map((log) => log.tmdb_movie_id as number))];

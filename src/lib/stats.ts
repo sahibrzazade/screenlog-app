@@ -6,13 +6,13 @@
 export type StatsPeriod = number | "all";
 
 export type StatsLog =
-  | { kind: "movie"; tmdbId: number; rating: number | null; watchedDate: string }
+  | { kind: "movie"; tmdbId: number; rating: number | null; watchedDate: string | null }
   | {
       kind: "season";
       tmdbId: number;
       seasonNumber: number;
       rating: number | null;
-      watchedDate: string;
+      watchedDate: string | null;
       /** "I've watched this before" was ticked on this log. */
       rewatch: boolean;
     }
@@ -21,7 +21,7 @@ export type StatsLog =
       tmdbId: number;
       status: "completed" | "dropped";
       rating: number | null;
-      watchedDate: string;
+      watchedDate: string | null;
     };
 
 /** Minutes per movie id, and per show id → per regular season number. */
@@ -50,7 +50,17 @@ export const RATING_STEPS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const yearOf = (log: StatsLog) => Number(log.watchedDate.slice(0, 4));
+/**
+ * The log's watch year, or null for an undated log (migration 0023). Undated
+ * logs count toward all-time stats only: they have no year or month.
+ */
+const yearOf = (log: StatsLog) => (log.watchedDate === null ? null : Number(log.watchedDate.slice(0, 4)));
+
+const datedYears = (logs: StatsLog[]) =>
+  logs.flatMap((log) => {
+    const year = yearOf(log);
+    return year === null ? [] : [year];
+  });
 
 /** Raw `year` param → period: "all", a 4-digit year, or the current year for anything else. */
 export const parseStatsPeriod = (raw: string | string[] | undefined, currentYear: number): StatsPeriod => {
@@ -69,7 +79,7 @@ export const periodLabel = (period: StatsPeriod): string =>
 
 /** Selector years: the current year plus every year with a log, newest first. */
 export const statsYears = (logs: StatsLog[], currentYear: number): number[] =>
-  [...new Set([currentYear, ...logs.map(yearOf)])].sort((a, b) => b - a);
+  [...new Set([currentYear, ...datedYears(logs)])].sort((a, b) => b - a);
 
 export const logsInPeriod = (logs: StatsLog[], period: StatsPeriod): StatsLog[] =>
   period === "all" ? logs : logs.filter((log) => yearOf(log) === period);
@@ -169,12 +179,12 @@ export const activityBars = (logs: StatsLog[], period: StatsPeriod): ActivityBar
   if (period !== "all") {
     return MONTHS.map((label, index) => ({
       label,
-      ...tally(logs.filter((log) => Number(log.watchedDate.slice(5, 7)) === index + 1)),
+      ...tally(logs.filter((log) => log.watchedDate !== null && Number(log.watchedDate.slice(5, 7)) === index + 1)),
     }));
   }
 
-  if (logs.length === 0) return [];
-  const years = logs.map(yearOf);
+  const years = datedYears(logs);
+  if (years.length === 0) return [];
   const first = Math.min(...years);
   const last = Math.max(...years);
   return Array.from({ length: last - first + 1 }, (_, index) => {

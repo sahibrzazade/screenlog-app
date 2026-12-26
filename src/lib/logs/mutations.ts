@@ -1,7 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getUserContext, type SupabaseServerClient } from "@/lib/supabase/auth";
-import { todayIso } from "@/lib/date";
 import { ratingSchema } from "@/lib/validation/rating";
 
 /**
@@ -51,7 +50,10 @@ export const parseLogId = (value: FormDataEntryValue | null): string | null | un
 /** Filter for the user's logs of the target's title. */
 const ownTitle = (userId: string, target: LogTarget) => ({ user_id: userId, ...target.match });
 
-/** The id of the user's latest watch of the title (newest date, then newest log), or null. */
+/**
+ * The id of the user's latest watch of the title (newest date, then newest
+ * log; undated watches count as oldest), or null.
+ */
 const findLatestLogId = async (
   supabase: SupabaseServerClient,
   userId: string,
@@ -61,7 +63,7 @@ const findLatestLogId = async (
     .from(target.table)
     .select("id")
     .match(ownTitle(userId, target))
-    .order("watched_date", { ascending: false })
+    .order("watched_date", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -71,9 +73,10 @@ const findLatestLogId = async (
 /**
  * Writes `values` to one log: the one `logId` names, or without it the title's
  * latest, so a form sent before the page knew a log's id still updates that
- * log instead of adding a watch. With no log yet, inserts the first one. The
- * update is also filtered on the user and title, so an id from elsewhere
- * changes nothing.
+ * log instead of adding a watch. With no log yet, inserts the first one,
+ * undated unless `values` brings a date: a star click says nothing about when
+ * the title was watched (migration 0023). The update is also filtered on the
+ * user and title, so an id from elsewhere changes nothing.
  */
 const writeLog = async (
   supabase: SupabaseServerClient,
@@ -85,7 +88,9 @@ const writeLog = async (
   const id = logId ?? (await findLatestLogId(supabase, userId, target));
 
   if (!id) {
-    const { error } = await supabase.from(target.table).insert({ user_id: userId, ...target.match, ...values });
+    const { error } = await supabase
+      .from(target.table)
+      .insert({ user_id: userId, ...target.match, watched_date: null, ...values });
     return !error;
   }
 
@@ -99,14 +104,15 @@ const writeLog = async (
 };
 
 /**
- * Saves the review + watched date (plus any table-specific `extra` columns,
- * e.g. a show's `status`), leaving the rating column untouched.
+ * Saves the review + watched date (null: the user left the date out), plus
+ * any table-specific `extra` columns, e.g. a show's `status`, leaving the
+ * rating column untouched.
  */
 export const saveLog = async (
   target: LogTarget,
   rawLogId: FormDataEntryValue | null,
   review: string | null,
-  watchedDate: string,
+  watchedDate: string | null,
   extra: Record<string, string | boolean> = {},
 ): Promise<MutationState> => {
   const logId = parseLogId(rawLogId);
@@ -134,7 +140,7 @@ export const saveLog = async (
 export const addWatch = async (
   target: LogTarget,
   review: string | null,
-  watchedDate: string,
+  watchedDate: string | null,
   rating: number | null,
   rewatch: boolean,
 ): Promise<MutationState> => {
@@ -164,7 +170,7 @@ export const saveWatchForm = async (
   target: LogTarget,
   formData: FormData,
   review: string | null,
-  watchedDate: string,
+  watchedDate: string | null,
 ): Promise<MutationState> => {
   const rewatch = formData.get("rewatch") === "on";
 
@@ -296,7 +302,8 @@ export const toggleWatched = async (
       ...target.match,
       rating: null,
       review: null,
-      watched_date: todayIso(),
+      // "Watched" says nothing about when (migration 0023); the log form sets a date.
+      watched_date: null,
     });
 
     // A unique violation (shows keep one log each) means it was just logged.

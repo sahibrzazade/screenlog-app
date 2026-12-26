@@ -22,7 +22,7 @@ type LikedLogRow = {
   user_id: string;
   rating: number | string | null;
   review: string | null;
-  watched_date: string;
+  watched_date: string | null;
   tmdb_movie_id?: number;
   tmdb_show_id?: number;
   season_number?: number;
