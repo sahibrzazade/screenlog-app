@@ -49,7 +49,7 @@ const Home = async () => {
           className="hero-backdrop pointer-events-none absolute inset-0"
         />
 
-        <div className="relative mx-auto max-w-xl px-4 py-24 text-center">
+        <div className="relative mx-auto max-w-3xl px-4 py-24 text-center">
           {profile?.username ? (
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
               Welcome back, {profile.username}
@@ -64,13 +64,13 @@ const Home = async () => {
               className="mx-auto h-14 w-auto sm:h-16"
             />
           )}
-          <p className="mt-4 text-lg text-muted-foreground">
+          <p className="mt-6 text-lg text-muted-foreground">
             {profile?.username
               ? "Pick up where you left off, or find something new."
               : "Track every movie and show you watch. Rate it, review it, remember it."}
           </p>
 
-          <dl className="mt-6 flex items-center justify-center gap-6 font-mono text-sm text-muted-foreground">
+          <dl className="mt-10 flex items-center justify-center gap-6 font-mono text-sm text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <Film aria-hidden="true" className="size-4" />
               <dt className="sr-only">Films logged</dt>
@@ -88,7 +88,7 @@ const Home = async () => {
             </div>
           </dl>
 
-          <form action="/search" className="relative mx-auto mt-8 max-w-md">
+          <form action="/search" className="relative mx-auto mt-12 max-w-md">
             <label htmlFor="home-search" className="sr-only">
               Search movies and TV shows
             </label>
