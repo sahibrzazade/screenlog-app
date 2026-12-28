@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { UsernameForm } from "@/components/username-form";
 import { ShowcaseEditor } from "@/components/showcase-editor";
@@ -6,6 +7,7 @@ import { NowWatchingPicker } from "@/components/now-watching-picker";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { getShowcase, resolveShowcaseItems } from "@/lib/showcase";
 import { updateTopMovies, updateTopShows } from "@/app/settings/actions";
+import { logout } from "@/app/(auth)/actions";
 
 const SettingsPage = async () => {
   const supabase = await createClient();
@@ -65,6 +67,19 @@ const SettingsPage = async () => {
             You signed in with Google, so there&apos;s no password to change here.
           </p>
         )}
+      </section>
+
+      <section className="mt-8 flex flex-col gap-4">
+        <h2 className="text-lg font-semibold">Session</h2>
+        <form action={logout}>
+          <button
+            type="submit"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border px-4 py-2 text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LogOut aria-hidden="true" className="size-4" />
+            Log out
+          </button>
+        </form>
       </section>
     </main>
   );
