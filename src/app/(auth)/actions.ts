@@ -95,7 +95,7 @@ export const loginWithGoogle = async () => {
   });
 
   if (error) {
-    redirect("/login");
+    redirect("/login?error=google");
   }
 
   redirect(data.url);

@@ -6,7 +6,9 @@ import { AuthCard } from "@/components/auth-card";
 import { LoginForm } from "@/components/login-form";
 import type { TmdbSearchResponse } from "@/lib/tmdb/types";
 
-const LoginPage = async () => {
+const LoginPage = async ({ searchParams }: PageProps<"/login">) => {
+  // Set by the Google login when it fails (see /auth/callback).
+  const googleFailed = (await searchParams).error === "google";
   const [popularMovies, popularShows] = await Promise.all([
     tmdbFetch<TmdbSearchResponse>("/discover/movie", {
       sort_by: "popularity.desc",
@@ -30,7 +32,7 @@ const LoginPage = async () => {
     <main className="relative">
       <AuthPosterGrid posterPaths={tiledPosters} />
       <AuthCard>
-        <LoginForm />
+        <LoginForm googleFailed={googleFailed} />
       </AuthCard>
     </main>
   );
