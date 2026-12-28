@@ -236,10 +236,10 @@ export const LogTitleForm = ({
 
   const [rating, setRating] = useState<number | null>(initialLog?.rating ?? null);
   const wasExistingLogRef = useRef(initialLog !== null);
-  // ratingState is seeded with a real (non-undefined) value, so the effect
-  // below would otherwise fire a "Rating saved" toast on first mount even
-  // though nothing was clicked. Only toast once a rating was actually set.
-  const ratingDispatchedRef = useRef(false);
+  // The last ratingState the effect below reacted to, starting with the seed,
+  // which is not a save. A "was a star clicked" flag isn't enough: a click can
+  // land before the effect first runs, which would toast an unfinished save.
+  const handledRatingStateRef = useRef(ratingState);
   // Whether the last form submission added a watch, for its toast.
   const submittedNewWatchRef = useRef(false);
   // Bumped on a successful save or delete, to reset the form fields.
@@ -366,11 +366,11 @@ export const LogTitleForm = ({
   }
 
   useEffect(() => {
+    if (ratingState === handledRatingStateRef.current) return;
+    handledRatingStateRef.current = ratingState;
     if (ratingState.error) {
       toast.error(ratingState.error);
-      return;
-    }
-    if (ratingDispatchedRef.current) {
+    } else {
       toast.success("Rating saved");
       wasExistingLogRef.current = true;
     }
@@ -393,7 +393,6 @@ export const LogTitleForm = ({
   }, [clearReviewState]);
 
   const saveRating = (value: number, log: LogData | null) => {
-    ratingDispatchedRef.current = true;
     const formData = withIds(new FormData(), log);
     formData.set("rating", String(value));
     startTransition(() => ratingAction(formData));

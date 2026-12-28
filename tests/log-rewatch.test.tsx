@@ -208,3 +208,19 @@ describe("Failed saves", () => {
     await waitFor(() => expect(screen.getAllByLabelText("Rate 4 out of 5 stars")[0]).toBeChecked());
   });
 });
+
+describe("Rating toast", () => {
+  it("waits for the save to finish", async () => {
+    vi.mocked(toast.success).mockClear();
+    let finish: (state: { rating: number }) => void = () => {};
+    vi.mocked(setMovieRating).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    renderMovie([latest]);
+
+    fireEvent.click(screen.getAllByLabelText("Rate 2 out of 5 stars")[0]);
+    await waitFor(() => expect(setMovieRating).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalled();
+
+    finish({ rating: 2 });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Rating saved"));
+  });
+});
