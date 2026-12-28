@@ -14,13 +14,20 @@ export const ChangePasswordForm = () => {
     undefined,
   );
   const [isOpen, setIsOpen] = useState(false);
-  const handledSuccessRef = useRef(false);
   const currentPasswordRef = useRef<HTMLInputElement>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const passwordsMismatch =
     confirmNewPassword.length > 0 && newPassword !== confirmNewPassword;
+
+  // Closing also forgets the passwords, so reopening starts empty.
+  const close = () => {
+    setIsOpen(false);
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+  };
 
   // Adjusting state when a value changes, during render rather than in an
   // effect (https://react.dev/learn/you-might-not-need-an-effect): once a
@@ -31,13 +38,12 @@ export const ChangePasswordForm = () => {
   if (state !== prevState) {
     setPrevState(state);
     if (state && "success" in state) {
-      setIsOpen(false);
+      close();
     }
   }
 
   useEffect(() => {
-    if (state && "success" in state && !handledSuccessRef.current) {
-      handledSuccessRef.current = true;
+    if (state && "success" in state) {
       toast.success("Password changed");
     }
   }, [state]);
@@ -123,7 +129,7 @@ export const ChangePasswordForm = () => {
         </button>
         <button
           type="button"
-          onClick={() => setIsOpen(false)}
+          onClick={close}
           disabled={pending}
           className="cursor-pointer self-start rounded-md px-4 py-2 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >

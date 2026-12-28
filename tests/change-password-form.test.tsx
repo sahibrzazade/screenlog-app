@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { toast } from "sonner";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { changePassword } from "@/app/settings/actions";
 
@@ -130,5 +131,21 @@ describe("ChangePasswordForm", () => {
       expect(screen.getByRole("button", { name: "Change password" })).toBeInTheDocument(),
     );
     expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
+  });
+
+  it("can be changed twice in one visit, starting empty with a toast each time", async () => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(changePassword).mockImplementation(async () => ({ success: true }));
+    render(<ChangePasswordForm />);
+
+    for (const [index, password] of ["new-password-1", "new-password-2"].entries()) {
+      fireEvent.click(await screen.findByRole("button", { name: "Change password" }));
+      for (const label of ["Current password", "New password", "Confirm new password"]) {
+        expect(screen.getByLabelText(label)).toHaveValue("");
+        fireEvent.change(screen.getByLabelText(label), { target: { value: password } });
+      }
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(index + 1));
+    }
   });
 });
