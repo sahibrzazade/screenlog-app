@@ -5,20 +5,21 @@ type DetailBackdropProps = {
   url: string | null;
 };
 
-/** Gradient-faded hero backdrop shown above a movie/show detail page. */
+/** Cinematic backdrop at the top of a movie/show detail page, hidden on phones. */
 export const DetailBackdrop = ({ url }: DetailBackdropProps) => {
   if (!url) return null;
 
   return (
-    <div className="hidden sm:block relative mb-6 h-40 w-full overflow-hidden rounded-md bg-surface sm:h-56 md:h-64">
+    <div className="relative mx-auto hidden w-full max-w-7xl overflow-hidden sm:block sm:h-80 md:h-96 lg:h-112 xl:mask-x-from-85%">
       <Image
         src={url}
         alt=""
         fill
-        sizes="(min-width: 1024px) 1024px, 100vw"
-        className="object-cover"
+        sizes="(min-width: 1280px) 1280px, 100vw"
+        className="object-cover object-[center_25%]"
       />
-      <div className="absolute inset-0 bg-linear-to-t from-background to-transparent" />
+      {/* Stays near-opaque behind the title block so text is readable on bright images. */}
+      <div className="absolute inset-0 bg-linear-to-t from-background via-background/85 via-35% to-transparent" />
     </div>
   );
 };
