@@ -46,6 +46,11 @@ jobs:
 
       - run: npm ci
 
+      # Supabase's ports sit in the range Linux hands out to outgoing connections,
+      # so one opened during the image pulls can take a port before it starts.
+      - name: Reserve Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Start local Supabase
         run: npx supabase start
 
@@ -74,6 +79,11 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # Supabase's ports sit in the range Linux hands out to outgoing connections,
+      # so one opened during the image pulls can take a port before it starts.
+      - name: Reserve Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
       - name: Start local Supabase
         run: npx supabase start
