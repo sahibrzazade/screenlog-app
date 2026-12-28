@@ -5,12 +5,17 @@ type DetailBackdropProps = {
   url: string | null;
 };
 
-/** Cinematic backdrop at the top of a movie/show detail page, hidden on phones. */
+/**
+ * Cinematic backdrop at the top of a movie/show detail page, hidden on phones.
+ * Render it right before a `relative` <main>: the negative bottom margin pulls
+ * the page content up over the faded lower part of the image. Without a
+ * backdrop nothing renders, so the content keeps its normal position.
+ */
 export const DetailBackdrop = ({ url }: DetailBackdropProps) => {
   if (!url) return null;
 
   return (
-    <div className="relative mx-auto hidden w-full max-w-7xl overflow-hidden sm:block sm:h-80 md:h-96 lg:h-112 xl:mask-x-from-85%">
+    <div className="relative mx-auto hidden w-full max-w-7xl overflow-hidden sm:-mb-18 sm:block sm:h-80 md:-mb-26 md:h-96 lg:-mb-42 lg:h-112 xl:mask-x-from-85%">
       <Image
         src={url}
         alt=""
