@@ -101,58 +101,60 @@ const MoviePage = async ({ params, searchParams }: MoviePageProps) => {
   );
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6">
+    <>
       <DetailBackdrop url={backdropUrl(movie.backdrop_path)} />
-      <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
-        <div className="flex flex-col gap-4 sm:sticky sm:top-20 sm:w-48 sm:shrink-0 sm:self-start">
-          <div className="flex items-start gap-4">
-            <div className="w-32 shrink-0 sm:w-full">
-              <DetailPoster
-                url={poster}
-                alt={movie.title}
-                watchlist={
-                  user
-                    ? { tmdbId: movieId, mediaType: "movie", inWatchlist }
-                    : undefined
-                }
-              />
+      <main className="relative mx-auto max-w-5xl px-4 py-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
+          <div className="flex flex-col gap-4 sm:sticky sm:top-20 sm:w-48 sm:shrink-0 sm:self-start">
+            <div className="flex items-start gap-4">
+              <div className="w-32 shrink-0 sm:w-full">
+                <DetailPoster
+                  url={poster}
+                  alt={movie.title}
+                  watchlist={
+                    user
+                      ? { tmdbId: movieId, mediaType: "movie", inWatchlist }
+                      : undefined
+                  }
+                />
+              </div>
+              <div className="min-w-0 flex-1 sm:hidden">{header}</div>
             </div>
-            <div className="min-w-0 flex-1 sm:hidden">{header}</div>
+            {user ? (
+              <LogMovieForm
+                tmdbMovieId={movieId}
+                title={movie.title}
+                posterUrl={poster}
+                watches={watches}
+              />
+            ) : (
+              <SignInPrompt />
+            )}
+            {user && (
+              <AddToListButton tmdbId={movieId} mediaType="movie" title={movie.title} viewerId={user.id} />
+            )}
+            <GenreBadges genres={movie.genres} />
           </div>
-          {user ? (
-            <LogMovieForm
-              tmdbMovieId={movieId}
-              title={movie.title}
-              posterUrl={poster}
-              watches={watches}
+          <div className="min-w-0 flex-1">
+            <div className="hidden sm:block">{header}</div>
+            <p className="max-w-2xl sm:mt-3">{movie.overview}</p>
+
+            <CastList cast={cast} />
+
+            <FriendsWhoWatched friends={friends} />
+
+            <ReviewsSection
+              reviews={reviews}
+              viewerId={user?.id ?? null}
+              sort={reviewSort}
+              basePath={`/movie/${movieId}`}
             />
-          ) : (
-            <SignInPrompt />
-          )}
-          {user && (
-            <AddToListButton tmdbId={movieId} mediaType="movie" title={movie.title} viewerId={user.id} />
-          )}
-          <GenreBadges genres={movie.genres} />
+
+            <MoreLikeThis items={similar} mediaType="movie" />
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="hidden sm:block">{header}</div>
-          <p className="max-w-2xl sm:mt-3">{movie.overview}</p>
-
-          <CastList cast={cast} />
-
-          <FriendsWhoWatched friends={friends} />
-
-          <ReviewsSection
-            reviews={reviews}
-            viewerId={user?.id ?? null}
-            sort={reviewSort}
-            basePath={`/movie/${movieId}`}
-          />
-
-          <MoreLikeThis items={similar} mediaType="movie" />
-        </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 };
 

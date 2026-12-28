@@ -127,67 +127,69 @@ const ShowPage = async ({ params, searchParams }: ShowPageProps) => {
   );
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6">
+    <>
       <DetailBackdrop url={backdropUrl(show.backdrop_path)} />
-      <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
-        <div className="flex flex-col gap-4 sm:sticky sm:top-20 sm:w-48 sm:shrink-0 sm:self-start">
-          <div className="flex items-start gap-4">
-            <div className="w-32 shrink-0 sm:w-full">
-              <DetailPoster
-                url={poster}
-                alt={show.name}
-                watchlist={
-                  user ? { tmdbId: showId, mediaType: "tv", inWatchlist } : undefined
-                }
-              />
+      <main className="relative mx-auto max-w-5xl px-4 py-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
+          <div className="flex flex-col gap-4 sm:sticky sm:top-20 sm:w-48 sm:shrink-0 sm:self-start">
+            <div className="flex items-start gap-4">
+              <div className="w-32 shrink-0 sm:w-full">
+                <DetailPoster
+                  url={poster}
+                  alt={show.name}
+                  watchlist={
+                    user ? { tmdbId: showId, mediaType: "tv", inWatchlist } : undefined
+                  }
+                />
+              </div>
+              <div className="min-w-0 flex-1 sm:hidden">{header}</div>
             </div>
-            <div className="min-w-0 flex-1 sm:hidden">{header}</div>
-          </div>
-          {user ? (
-            <LogShowForm
-              tmdbShowId={showId}
-              title={show.name}
-              posterUrl={poster}
-              initialLog={existingLog}
-            />
-          ) : (
-            <SignInPrompt />
-          )}
-          {user && (
-            <AddToListButton tmdbId={showId} mediaType="tv" title={show.name} viewerId={user.id} />
-          )}
-          <GenreBadges genres={show.genres} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="hidden sm:block">{header}</div>
-          <p className="max-w-2xl sm:mt-3">{show.overview}</p>
-
-          <CastList cast={cast} />
-
-          {show.seasons.length > 0 && (
-            <section className="mt-6">
-              <h2 className="text-lg font-semibold">Seasons</h2>
-              <SeasonList
+            {user ? (
+              <LogShowForm
                 tmdbShowId={showId}
-                seasons={show.seasons}
-                existingLogs={seasonLogsByNumber}
+                title={show.name}
+                posterUrl={poster}
+                initialLog={existingLog}
               />
-            </section>
-          )}
+            ) : (
+              <SignInPrompt />
+            )}
+            {user && (
+              <AddToListButton tmdbId={showId} mediaType="tv" title={show.name} viewerId={user.id} />
+            )}
+            <GenreBadges genres={show.genres} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="hidden sm:block">{header}</div>
+            <p className="max-w-2xl sm:mt-3">{show.overview}</p>
 
-          <FriendsWhoWatched friends={friends} />
+            <CastList cast={cast} />
 
-          <ReviewsSection
-            reviews={showReviews}
-            viewerId={user?.id ?? null}
-            sort={reviewSort}
-            basePath={`/tv/${showId}`}
-          />
+            {show.seasons.length > 0 && (
+              <section className="mt-6">
+                <h2 className="text-lg font-semibold">Seasons</h2>
+                <SeasonList
+                  tmdbShowId={showId}
+                  seasons={show.seasons}
+                  existingLogs={seasonLogsByNumber}
+                />
+              </section>
+            )}
 
-          <MoreLikeThis items={similar} mediaType="tv" />
+            <FriendsWhoWatched friends={friends} />
+
+            <ReviewsSection
+              reviews={showReviews}
+              viewerId={user?.id ?? null}
+              sort={reviewSort}
+              basePath={`/tv/${showId}`}
+            />
+
+            <MoreLikeThis items={similar} mediaType="tv" />
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 };
 
