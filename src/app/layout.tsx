@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
-import { Toaster } from "sonner";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import { Toaster } from "@/components/toaster";
 import "./globals.css";
 
 const inter = Inter({
@@ -33,12 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Navbar />
         <div className="flex-1">{children}</div>
         <Footer />
-        {/* Just below the navbar (h-14), clear of the bell and the tab bar. */}
-        <Toaster
-          position="top-right"
-          offset={{ top: "4.5rem" }}
-          mobileOffset={{ top: "4.25rem" }}
-        />
+        <Toaster />
       </body>
     </html>
   );
