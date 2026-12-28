@@ -3,7 +3,9 @@ import Image from "next/image";
 import { Bookmark, BookOpen, CircleUserRound, Compass, LogOut, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/(auth)/actions";
+import { getUnreadCount } from "@/lib/notifications";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { NotificationBell } from "@/components/notification-bell";
 
 const NavLink = ({
   href,
@@ -30,11 +32,14 @@ export const Navbar = async () => {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("username").eq("id", user.id).single()
-    : { data: null };
+  const [{ data: profile }, unreadCount] = user
+    ? await Promise.all([
+        supabase.from("profiles").select("username").eq("id", user.id).single(),
+        getUnreadCount(supabase, user.id),
+      ])
+    : [{ data: null }, 0];
 
-  // On phones the tab bar replaces these links, and Log out is in settings.
+  // Below `md` the tab bar replaces these links, and Log out is in settings.
   // Without a username there is no tab bar (every page redirects to
   // /choose-username), so the links stay and logging out remains possible.
   const hasTabBar = Boolean(profile?.username);
@@ -62,33 +67,38 @@ export const Navbar = async () => {
             />
           </Link>
 
-          <div className={`items-center gap-1 sm:gap-2 ${hasTabBar ? "hidden sm:flex" : "flex"}`}>
-            <NavLink href="/search" label="Search" icon={Search} />
-            <NavLink href="/discover" label="Discover" icon={Compass} />
+          <div className="flex items-center gap-1 lg:gap-2">
+            <div className={`items-center gap-1 lg:gap-2 ${hasTabBar ? "hidden md:flex" : "flex"}`}>
+              <NavLink href="/search" label="Search" icon={Search} />
+              <NavLink href="/discover" label="Discover" icon={Compass} />
+              {user && (
+                <>
+                  <NavLink
+                    href={profile?.username ? `/user/${profile.username}/watchlist` : "/choose-username"}
+                    label="Watchlist"
+                    icon={Bookmark}
+                  />
+                  <NavLink href="/diary" label="Diary" icon={BookOpen} />
+                  <NavLink
+                    href={profile?.username ? `/user/${profile.username}` : "/choose-username"}
+                    label="Profile"
+                    icon={CircleUserRound}
+                  />
+                </>
+              )}
+            </div>
+            {profile?.username && <NotificationBell unreadCount={unreadCount} />}
             {user ? (
-              <>
-                <NavLink
-                  href={profile?.username ? `/user/${profile.username}/watchlist` : "/choose-username"}
-                  label="Watchlist"
-                  icon={Bookmark}
-                />
-                <NavLink href="/diary" label="Diary" icon={BookOpen} />
-                <NavLink
-                  href={profile?.username ? `/user/${profile.username}` : "/choose-username"}
-                  label="Profile"
-                  icon={CircleUserRound}
-                />
-                <form action={logout} className="ml-1">
-                  <button
-                    type="submit"
-                    aria-label="Log out"
-                    className="flex cursor-pointer items-center gap-1.5 rounded-md p-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:px-2 sm:py-1.5"
-                  >
-                    <LogOut aria-hidden="true" className="size-5" />
-                    <span className="hidden sm:inline">Log out</span>
-                  </button>
-                </form>
-              </>
+              <form action={logout} className={`ml-1 ${hasTabBar ? "hidden md:block" : ""}`}>
+                <button
+                  type="submit"
+                  aria-label="Log out"
+                  className="flex cursor-pointer items-center gap-1.5 rounded-md p-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:px-2 sm:py-1.5"
+                >
+                  <LogOut aria-hidden="true" className="size-5" />
+                  <span className="hidden lg:inline">Log out</span>
+                </button>
+              </form>
             ) : (
               <>
                 <Link
