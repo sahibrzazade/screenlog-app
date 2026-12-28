@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, CircleUserRound, Compass, Search } from "lucide-react";
 
 /**
- * Bottom navigation for signed-in users on phones; the navbar's links cover
+ * Bottom navigation for signed-in users on phones and small tablets; the navbar's links cover
  * larger screens. The `data-tab-bar` attribute makes globals.css reserve the
  * bar's height under the page (see `--tab-bar-height`).
  */
@@ -36,7 +36,7 @@ export const MobileTabBar = ({ username }: { username: string }) => {
     <nav
       aria-label="Main tabs"
       data-tab-bar
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
     >
       <ul className="flex h-14">
         {tabs.map(({ href, label, icon: Icon, active }) => (

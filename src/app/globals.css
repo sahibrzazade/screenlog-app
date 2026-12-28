@@ -29,8 +29,8 @@
   scroll-padding-bottom: var(--tab-bar-height);
 }
 
-/* Same breakpoint as the bar's `sm:hidden`, same height as its `h-14`. */
-@media (width < 40rem) {
+/* Same breakpoint as the bar's `md:hidden`, same height as its `h-14`. */
+@media (width < 48rem) {
   :root:has([data-tab-bar]) {
     --tab-bar-height: calc(3.5rem + env(safe-area-inset-bottom));
   }

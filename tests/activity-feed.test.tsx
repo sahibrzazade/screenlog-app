@@ -55,16 +55,6 @@ const watchlistAdd: ActivityItem = {
   tmdbId: 1399,
 };
 
-const followed: ActivityItem = {
-  kind: "follow",
-  key: "follow:u3",
-  createdAt: CREATED_AT,
-  userId: "u3",
-  username: "carol",
-  avatarUrl: null,
-  title: null,
-};
-
 describe("ActivityFeed", () => {
   beforeEach(() => {
     vi.mocked(loadMoreActivity).mockReset();
@@ -112,11 +102,11 @@ describe("ActivityFeed", () => {
     expect(first).not.toHaveTextContent("watched");
   });
 
-  it("renders watchlist additions and new followers", () => {
-    render(<ActivityFeed initialItems={[watchlistAdd, followed]} initialCursor={null} />);
-    const [first, second] = screen.getAllByRole("listitem");
-    expect(first).toHaveTextContent("bob added Game of Thrones to their watchlist");
-    expect(second).toHaveTextContent("carol followed you");
+  it("renders watchlist additions", () => {
+    render(<ActivityFeed initialItems={[watchlistAdd]} initialCursor={null} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "bob added Game of Thrones to their watchlist",
+    );
   });
 
   describe("review likes", () => {
@@ -142,11 +132,6 @@ describe("ActivityFeed", () => {
       expect(screen.getByRole("link", { name: "bob" })).toHaveAttribute("href", "/user/bob");
       expect(screen.getByRole("link", { name: "Dune" })).toHaveAttribute("href", "/movie/438631");
       expect(screen.getByText("A towering achievement.")).toBeInTheDocument();
-    });
-
-    it("says 'your review' for the viewer's own review", () => {
-      render(<ActivityFeed initialItems={[{ ...like, reviewerUsername: null }]} initialCursor={null} />);
-      expect(screen.getByRole("listitem")).toHaveTextContent("alice liked your review of Dune");
     });
 
     it("links a liked season review to the season page", () => {
@@ -179,12 +164,12 @@ describe("ActivityFeed", () => {
 
   it("appends the next page and follows its cursor", async () => {
     const cursor = { createdAt: CREATED_AT, key: "movie_log:1" };
-    vi.mocked(loadMoreActivity).mockResolvedValue({ items: [followed], nextCursor: null });
+    vi.mocked(loadMoreActivity).mockResolvedValue({ items: [watchlistAdd], nextCursor: null });
     render(<ActivityFeed initialItems={[movieLog]} initialCursor={cursor} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
 
-    expect(await screen.findByText(/followed you/)).toBeInTheDocument();
+    expect(await screen.findByText(/to their watchlist/)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(loadMoreActivity).toHaveBeenCalledWith(cursor);
     expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();

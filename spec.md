@@ -202,9 +202,9 @@ dashboard; `/user/[username]` is the read-only public view.
 
 ### Discover, Follow, Activity feed
 
-Three features, built in this order. Realtime notifications (first type:
-"X followed you") are a **separate later spec** that builds on Follow — not
-part of this one.
+Three features, built in this order. What happens to the viewer themselves
+("X followed you", "X liked your review") is covered by
+[Notifications](#notifications), not by the feed.
 
 #### Discover page
 
@@ -243,10 +243,9 @@ The navbar gains a `Discover` link next to `Search`, visible to guests too.
     *Title*" (or "rewatched"), rating stars if present, first ~2 lines of the
     review if present; season logs read "*Show* — Season N"
   - watchlist additions (`added_at`): "**user** added *Title* to their watchlist"
-  - new followers of **the viewer** (`follows.created_at` where
-    `following_id` = viewer): "**user** followed you" — from anyone, whether
-    or not the viewer follows them back. Other people's follows ("X followed
-    Y") and the viewer's own follows are not shown.
+  - nothing about the viewer: new followers moved to
+    [Notifications](#notifications) (2026-12-28). Other people's follows
+    ("X followed Y") and the viewer's own follows are not shown either.
 - **Vertical list**, not a `MediaRow`: small poster, avatar, the line above,
   relative time ("2h ago"). Poster/title link to the title page; username
   links to the profile.
@@ -258,7 +257,7 @@ The navbar gains a `Discover` link next to `Search`, visible to guests too.
   needed so the feed can read followed users' watchlists. This applies to
   every user's existing watchlist. Showing watchlists on profiles was added
   later — see [Public watchlists on profiles](#public-watchlists-on-profiles).
-- Empty state (no followed-user activity and no new followers yet): short message linking
+- Empty state (no followed-user activity yet): short message linking
   to People search (`/search?mode=people`) to find users to follow. Guests
   don't see the feed at all.
 - Known limitation, accepted for v1: one user adding many watchlist items in
@@ -273,7 +272,7 @@ The navbar gains a `Discover` link next to `Search`, visible to guests too.
 | **F2 · follow-actions** | Follow/unfollow server actions (Zod-validated target id, idempotent) + `FollowButton` component | F1 | none |
 | **F3 · follow-profile-ui** | Counts on `/user/[username]` and the follower/following modals | F2 | none |
 | **A1 · watchlist-public-read** | Replace `watchlist: select own` with a public select policy (writes stay owner-only) | — | `0016` |
-| **A2 · feed-query** | `getActivityFeed(supabase, userId, cursor?)`: take the newest 10 from each of 5 sources (4 tables for followed ids + `follows` rows targeting the viewer), merge, sort, slice 10; returns items + next cursor | F1, A1 | none |
+| **A2 · feed-query** | `getActivityFeed(supabase, userId, cursor?)`: take the newest 10 from each source table for followed ids, merge, sort, slice 10; returns items + next cursor | F1, A1 | none |
 | **A3 · feed-ui** | Home page feed section, empty state, "Show more" loading the next page | A2, D1 | none |
 
 **Order:** D1 → F1 → F2 → F3 → A1 → A2 → A3.
@@ -288,8 +287,7 @@ The navbar gains a `Discover` link next to `Search`, visible to guests too.
 - [ ] Guests see no Follow button anywhere.
 - [ ] Anyone, guests included, sees follower/following counts on `/user/[username]`, and clicking either opens a modal listing those users with links to their profiles.
 - [ ] A signed-in user following others sees one combined, newest-first list of their logs and watchlist additions on `/`, 10 at a time, with "Show more" loading the next 10 and no duplicates or gaps between pages.
-- [ ] When someone follows the viewer, a "**user** followed you" item appears in the viewer's feed, even if the viewer doesn't follow them back.
-- [ ] A signed-in user with no followed-user activity and no followers sees the empty state; guests see no feed.
+- [ ] A signed-in user with no followed-user activity sees the empty state; guests see no feed.
 - [ ] Watchlist writes remain owner-only after the read policy is widened.
 
 ### Diary grid view
@@ -626,8 +624,8 @@ and how they rated it. Public like the rest of the profile. No migration.
   follows: "**user** liked **reviewer**'s review of *Title*" (season reviews:
   "*Show* — Season N"), linking to the title page; ordered by
   `review_likes.created_at` with the existing keyset cursor (`key`
-  `review_like:<id>`). Also "**user** liked your review of *Title*" from
-  anyone (followed or not), like "followed you". Unliking removes the event.
+  `review_like:<id>`). Likes of the viewer's own reviews are left out: they
+  are [Notifications](#notifications). Unliking removes the event.
 - **Popular sort:** title/season pages get a **Recent | Popular** switch
   above the reviews; Recent is the current order and the default, Popular
   orders by like count (ties → newest). State in the URL
@@ -643,8 +641,8 @@ and how they rated it. Public like the rest of the profile. No migration.
   deleting the log cascades. Known gap, accepted for now (2026-11-04): those
   kept rows could still surface in the feed, the liked reviews page and the
   popular sort — a trigger deleting them was considered and deferred.
-- **Out of scope:** notifications (no notification system yet — its own
-  task later), liking comments, like counts on profile cards, liking
+- **Out of scope:** notifications (added later, see
+  [Notifications](#notifications)), liking comments, like counts on profile cards, liking
   rating-only entries.
 
 #### Decisions (settled 2026-11-03)
@@ -652,7 +650,8 @@ and how they rated it. Public like the rest of the profile. No migration.
 1. A user can't like their own review.
 2. Only entries with written review text are likeable.
 3. Guests see the count; the heart links to `/login`.
-4. The feed also shows "X liked your review" from people you don't follow.
+4. "X liked your review" is shown for likes from anyone, followed or not
+   (in Notifications since 2026-12-28, in the feed before).
 5. The profile's entry point to liked reviews is designed in subtask 8 with
    ui-ux-pro-max, then approved by the user.
 
@@ -663,7 +662,6 @@ and how they rated it. Public like the rest of the profile. No migration.
 - [ ] Liking twice is impossible (unique index) and a failed toggle rolls back with an error toast.
 - [ ] Own reviews can't be liked (count only); guests see the count and the heart links to `/login`.
 - [ ] Rating-only logs don't appear in a title's or season's Reviews section.
-- [ ] The feed shows "X liked your review of Title" from anyone, followed or not.
 - [ ] Clicking a non-zero count opens the likers modal (newest first, profile links, Follow buttons) with loading/error/empty states, closable with Esc and the close button.
 - [ ] The activity feed shows likes by followed users with correct wording and links, paginates with the existing "Show more", and an unliked review disappears from it.
 - [ ] Recent / Popular reorders a title's reviews (likes desc, ties newest), is reflected in `?reviews=`, and Recent stays the default.
@@ -1067,6 +1065,47 @@ for a signed-in user, which of those titles they've already watched.
 - [ ] The search page has Titles, Actors and Members tabs; Actors finds actors by name and each result opens their person page; old `?mode=cast` links open Actors.
 - [ ] Members searches usernames as "People" did, and old `?mode=people` links open the Members tab.
 - [ ] Controls are keyboard reachable with visible focus and accessible names; everything fits 375px with no horizontal scroll.
+
+### Notifications
+
+What happened to the signed-in user, private to them and live. The activity
+feed is what the people they follow are doing; no event appears in both.
+
+- **Events:** "**user** followed you" and "**user** liked your review of
+  *Title*" (season reviews: "*Show* — Season N"), from anyone.
+- **Data:** `notifications` (migration `0024`): recipient, actor, kind,
+  `review_like_id`, `created_at`, `read_at`. Only database triggers on
+  `follows` and `review_likes` write rows, so direct API writes are covered
+  and nothing can be forged. RLS: users read their own rows and may update
+  `read_at` only; guests have no access. Follows and likes from before the
+  migration were copied in as already read.
+- **Undo:** unfollowing, unliking, or deleting the review or the actor's
+  account removes the notification.
+- **Bell:** in the navbar at every width, with the unread count (`9+` above
+  nine), linking to `/notifications`. Below 768px the tab bar replaces the
+  other navbar links.
+- **Page:** `/notifications`, signed-in only, newest first, 20 at a time with
+  "Show more". Opening it marks everything up to the newest item as read;
+  items that were unread stay highlighted for that visit. Every row is shown,
+  with a fallback for a title TMDB can't resolve, so the list and the count
+  always agree.
+- **Realtime:** the bell subscribes to the viewer's rows (Supabase
+  `postgres_changes`). An event only triggers a recount, never local adding.
+  The count is also read on every (re)connect and when the tab becomes
+  visible. A new notification shows a toast, except on the page itself (which
+  updates in place) and in hidden tabs.
+- **Known limitation:** liking and unliking repeatedly notifies each time.
+- **Out of scope:** email and push notifications, preferences, muting,
+  grouping, notifications about followed users' activity.
+
+#### Acceptance criteria
+
+- [ ] When B follows A or likes A's review, A's open tab shows the new count and a toast without a reload.
+- [ ] `/notifications` lists both kinds newest first, with no gaps or duplicates across pages; guests are sent to `/login`.
+- [ ] Opening the page clears the badge, in other open tabs too, and it stays cleared after a reload.
+- [ ] The activity feed never shows "followed you" or a like of the viewer's own review.
+- [ ] Unfollowing or unliking removes the notification.
+- [ ] No user can read, forge, change or delete another user's notifications.
 
 ## Open Questions
 
