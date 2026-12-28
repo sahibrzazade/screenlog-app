@@ -28,11 +28,16 @@ const watchlistAdd = (id: string, seconds: number): ActivityEvent => ({
   tmdbId: 1399,
 });
 
-const follow = (id: string, seconds: number): ActivityEvent => ({
-  kind: "follow",
-  key: `follow:${id}`,
+const like = (id: string, seconds: number): ActivityEvent => ({
+  kind: "like",
+  key: `review_like:${id}`,
   createdAt: at(seconds),
-  userId: id,
+  userId: "u2",
+  mediaType: "movie",
+  tmdbId: 550,
+  seasonNumber: null,
+  reviewerId: "u3",
+  review: "Great.",
 });
 
 const keys = (events: ActivityEvent[]) => events.map((event) => event.key);
@@ -40,10 +45,10 @@ const keys = (events: ActivityEvent[]) => events.map((event) => event.key);
 describe("mergeActivity", () => {
   it("interleaves all sources newest-first", () => {
     const { events } = mergeActivity(
-      [[log("a", 50), log("b", 10)], [watchlistAdd("c", 40)], [follow("d", 30)]],
+      [[log("a", 50), log("b", 10)], [watchlistAdd("c", 40)], [like("d", 30)]],
       null,
     );
-    expect(keys(events)).toEqual(["movie_log:a", "watchlist:c", "follow:d", "movie_log:b"]);
+    expect(keys(events)).toEqual(["movie_log:a", "watchlist:c", "review_like:d", "movie_log:b"]);
   });
 
   it("caps the page at the total page size, not per source", () => {
@@ -61,8 +66,8 @@ describe("mergeActivity", () => {
   });
 
   it("orders same-timestamp events by key so the order is stable", () => {
-    const { events } = mergeActivity([[log("a", 5)], [watchlistAdd("b", 5)], [follow("c", 5)]], null);
-    expect(keys(events)).toEqual(["watchlist:b", "movie_log:a", "follow:c"]);
+    const { events } = mergeActivity([[log("a", 5)], [watchlistAdd("b", 5)], [like("c", 5)]], null);
+    expect(keys(events)).toEqual(["watchlist:b", "review_like:c", "movie_log:a"]);
   });
 
   it("pages through same-timestamp ties with no duplicates or gaps", () => {
@@ -76,23 +81,6 @@ describe("mergeActivity", () => {
     const seen = [...keys(first.events), ...keys(second.events), ...keys(third.events)];
     expect(seen).toEqual(["movie_log:d", "movie_log:c", "movie_log:b", "movie_log:a", "movie_log:e"]);
     expect(third.nextCursor).toBeNull();
-  });
-
-  it("keeps an event that two sources returned only once", () => {
-    const like: ActivityEvent = {
-      kind: "like",
-      key: "review_like:x",
-      createdAt: at(20),
-      userId: "u2",
-      mediaType: "movie",
-      tmdbId: 550,
-      seasonNumber: null,
-      reviewerId: "viewer",
-      review: "Great.",
-    };
-    // A followed user liking the viewer's review is both "liked by followed" and "liked yours".
-    const { events } = mergeActivity([[like], [like], [log("a", 10)]], null);
-    expect(keys(events)).toEqual(["review_like:x", "movie_log:a"]);
   });
 
   it("returns an empty page when there is nothing", () => {

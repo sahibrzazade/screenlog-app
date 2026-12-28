@@ -88,7 +88,6 @@ const seasonOf = (item: ActivityItem) =>
   (item.kind === "log" || item.kind === "like") && item.seasonNumber !== null ? item.seasonNumber : null;
 
 const titleHref = (item: ActivityItem) => {
-  if (item.kind === "follow" || !item.title) return `/user/${item.username}`;
   const season = seasonOf(item);
   if (season !== null) return `/tv/${item.tmdbId}/season/${season}`;
   return item.mediaType === "movie" ? `/movie/${item.tmdbId}` : `/tv/${item.tmdbId}`;
@@ -96,9 +95,9 @@ const titleHref = (item: ActivityItem) => {
 
 const ActivityRow = ({ item }: { item: ActivityItem }) => {
   const href = titleHref(item);
-  const poster = posterUrl(item.title?.posterPath);
+  const poster = posterUrl(item.title.posterPath);
   const season = seasonOf(item);
-  const titleText = season !== null ? `${item.title?.title} — Season ${season}` : item.title?.title;
+  const titleText = season !== null ? `${item.title.title} — Season ${season}` : item.title.title;
 
   const user = (
     <Link href={`/user/${item.username}`} className="font-medium text-foreground hover:underline">
@@ -113,44 +112,27 @@ const ActivityRow = ({ item }: { item: ActivityItem }) => {
 
   return (
     <li className="flex gap-3 border-t border-border py-3 first:border-t-0 first:pt-0">
-      {item.kind === "follow" ? (
-        <Link href={href} className="shrink-0">
-          <div className="relative size-12 overflow-hidden rounded-full bg-surface">
-            <Image
-              src={item.avatarUrl || "/default-avatar.png"}
-              alt=""
-              fill
-              sizes="48px"
-              className="object-cover"
-            />
-          </div>
-        </Link>
-      ) : (
-        <Link href={href} className="shrink-0">
-          <div className="relative h-18 w-12 overflow-hidden rounded bg-surface">
-            {poster && (
-              <Image src={poster} alt={titleText ?? ""} fill sizes="48px" className="object-cover" />
-            )}
-          </div>
-        </Link>
-      )}
+      <Link href={href} className="shrink-0">
+        <div className="relative h-18 w-12 overflow-hidden rounded bg-surface">
+          {poster && (
+            <Image src={poster} alt={titleText} fill sizes="48px" className="object-cover" />
+          )}
+        </div>
+      </Link>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-            {item.kind !== "follow" && (
-              <span className="relative size-6 shrink-0 overflow-hidden rounded-full bg-surface">
-                <Image
-                  src={item.avatarUrl || "/default-avatar.png"}
-                  alt=""
-                  fill
-                  sizes="24px"
-                  className="object-cover"
-                />
-              </span>
-            )}
+            <span className="relative size-6 shrink-0 overflow-hidden rounded-full bg-surface">
+              <Image
+                src={item.avatarUrl || "/default-avatar.png"}
+                alt=""
+                fill
+                sizes="24px"
+                className="object-cover"
+              />
+            </span>
             <span className="min-w-0">
-              {item.kind === "follow" && <>{user} followed you</>}
               {item.kind === "watchlist" && (
                 <>
                   {user} added {title} to their watchlist
@@ -164,20 +146,13 @@ const ActivityRow = ({ item }: { item: ActivityItem }) => {
               {item.kind === "like" && (
                 <>
                   {user} liked{" "}
-                  {item.reviewerUsername ? (
-                    <>
-                      <Link
-                        href={`/user/${item.reviewerUsername}`}
-                        className="font-medium text-foreground hover:underline"
-                      >
-                        {item.reviewerUsername}
-                      </Link>
-                      &apos;s
-                    </>
-                  ) : (
-                    "your"
-                  )}{" "}
-                  review of {title}
+                  <Link
+                    href={`/user/${item.reviewerUsername}`}
+                    className="font-medium text-foreground hover:underline"
+                  >
+                    {item.reviewerUsername}
+                  </Link>
+                  &apos;s review of {title}
                 </>
               )}
             </span>

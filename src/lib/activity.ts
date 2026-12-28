@@ -11,7 +11,7 @@ type EventBase = {
   key: string;
   /** Postgres timestamptz string, full precision. */
   createdAt: string;
-  /** Who did it: the logger, the watchlister, or the new follower. */
+  /** Who did it: someone the viewer follows. */
   userId: string;
 };
 
@@ -29,7 +29,6 @@ export type ActivityEvent =
       showStatus: ShowStatus | null;
     })
   | (EventBase & { kind: "watchlist"; mediaType: "movie" | "tv"; tmdbId: number })
-  | (EventBase & { kind: "follow" })
   | (EventBase & {
       /** userId liked reviewerId's review (migration 0018). */
       kind: "like";
@@ -48,10 +47,9 @@ export type ActivityCursor = { createdAt: string; key: string };
 export type ActivityItem = ActivityEvent & {
   username: string;
   avatarUrl: string | null;
-  /** Resolved TMDB title for log/watchlist/like events; null for follow events. */
-  title: MediaCardItem | null;
-  /** Like events only: the review's author, or null when it's the viewer's own review ("your review"). */
-  reviewerUsername?: string | null;
+  title: MediaCardItem;
+  /** Like events only: the review's author. */
+  reviewerUsername?: string;
 };
 
 export type ActivityPage = { items: ActivityItem[]; nextCursor: ActivityCursor | null };
@@ -76,10 +74,8 @@ export const mergeActivity = (
   cursor: ActivityCursor | null,
   pageSize = ACTIVITY_PAGE_SIZE,
 ): { events: ActivityEvent[]; nextCursor: ActivityCursor | null } => {
-  // One event can come from two sources (a followed user liking the viewer's
-  // review is both "liked by followed" and "liked yours"); keep it once.
-  const unique = [...new Map(batches.flat().map((event) => [event.key, event])).values()];
-  const merged = unique
+  const merged = batches
+    .flat()
     // Keep only events that sort strictly after the cursor (not yet shown).
     .filter((event) => !cursor || compareEvents(cursor, event) < 0)
     .sort(compareEvents);
@@ -160,9 +156,9 @@ const toLikeEvent = (row: LikeRow): ActivityEvent | null => {
 
 /**
  * One page of the viewer's activity feed: logs, watchlist additions and
- * review likes by the people they follow, plus "followed you" and "liked
- * your review" events from anyone. Every source table is publicly readable
- * (0009, 0015, 0016, 0018).
+ * review likes by the people they follow. What happens to the viewer (new
+ * followers, likes of their reviews) is in notifications.ts instead. Every
+ * source table is publicly readable (0009, 0015, 0016, 0018).
  */
 export const getActivityFeed = async (
   supabase: SupabaseClient,
@@ -194,38 +190,7 @@ export const getActivityFeed = async (
   const hasFollowed = followedIds.length > 0;
   const logColumns = "id, user_id, rating, review, rewatch, created_at";
 
-  let followersQuery = supabase
-    .from("follows")
-    .select("follower_id, created_at")
-    .eq("following_id", viewerId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (upperBound) followersQuery = followersQuery.lt("created_at", upperBound);
-
-  // Likes of the viewer's own reviews, by anyone — one query per log table,
-  // since the filter is on the embedded (inner-joined) log's owner.
-  const likesOfViewer = (table: "movie_logs" | "show_logs" | "season_logs", embed: string) => {
-    let query = supabase
-      .from("review_likes")
-      .select(`id, user_id, created_at, ${embed.replace(table, `${table}!inner`)}`)
-      .eq(`${table}.user_id`, viewerId)
-      .order("created_at", { ascending: false })
-      .limit(limit);
-    if (upperBound) query = query.lt("created_at", upperBound);
-    return query;
-  };
-
-  const [
-    movieLogs,
-    showLogs,
-    seasonLogs,
-    watchlist,
-    followers,
-    likesByFollowed,
-    likesOfMovieReviews,
-    likesOfShowReviews,
-    likesOfSeasonReviews,
-  ] = await Promise.all([
+  const [movieLogs, showLogs, seasonLogs, watchlist, likesByFollowed] = await Promise.all([
     hasFollowed ? fromFollowed("movie_logs", `${logColumns}, tmdb_movie_id`) : noRows,
     hasFollowed ? fromFollowed("show_logs", `${logColumns}, tmdb_show_id, status`) : noRows,
     hasFollowed
@@ -234,13 +199,9 @@ export const getActivityFeed = async (
     hasFollowed
       ? fromFollowed("watchlist", "id, user_id, tmdb_id, media_type, added_at", "added_at")
       : noRows,
-    followersQuery,
     hasFollowed
       ? fromFollowed("review_likes", `id, user_id, created_at, ${LIKED_MOVIE}, ${LIKED_SHOW}, ${LIKED_SEASON}`)
       : noRows,
-    likesOfViewer("movie_logs", LIKED_MOVIE),
-    likesOfViewer("show_logs", LIKED_SHOW),
-    likesOfViewer("season_logs", LIKED_SEASON),
   ]);
 
   const toLogEvent = (
@@ -295,15 +256,7 @@ export const getActivityFeed = async (
       mediaType: row.media_type,
       tmdbId: row.tmdb_id,
     })),
-    rowsOf<{ follower_id: string; created_at: string }>(followers).map((row) => ({
-      kind: "follow" as const,
-      key: `follow:${row.follower_id}`,
-      createdAt: row.created_at,
-      userId: row.follower_id,
-    })),
-    ...[likesByFollowed, likesOfMovieReviews, likesOfShowReviews, likesOfSeasonReviews].map((likes) =>
-      rowsOf<LikeRow>(likes).flatMap((row) => toLikeEvent(row) ?? []),
-    ),
+    rowsOf<LikeRow>(likesByFollowed).flatMap((row) => toLikeEvent(row) ?? []),
   ];
 
   const { events, nextCursor } = mergeActivity(batches, cursor);
@@ -312,17 +265,11 @@ export const getActivityFeed = async (
   const userIds = [
     ...new Set(
       events.flatMap((event) =>
-        event.kind === "like" && event.reviewerId !== viewerId ? [event.userId, event.reviewerId] : [event.userId],
+        event.kind === "like" ? [event.userId, event.reviewerId] : [event.userId],
       ),
     ),
   ];
-  const titleKeys = [
-    ...new Set(
-      events.flatMap((event) =>
-        event.kind === "follow" ? [] : [`${event.mediaType}:${event.tmdbId}`],
-      ),
-    ),
-  ];
+  const titleKeys = [...new Set(events.map((event) => `${event.mediaType}:${event.tmdbId}`))];
 
   const [{ data: profiles }, titles] = await Promise.all([
     supabase.from("profiles_public").select("id, username, avatar_url").in("id", userIds),
@@ -342,19 +289,18 @@ export const getActivityFeed = async (
 
   // Drop events we can't render: no username (no profile to link to), a
   // title TMDB couldn't resolve, or a like whose review has no text any more
-  // (likes are kept when the text is cleared — spec "Review likes"). The
-  // cursor still advances past them.
+  // (likes are kept when the text is cleared — spec "Review likes"). Likes of
+  // the viewer's own reviews go too: those are notifications. The cursor
+  // still advances past all of them.
   const items = events.flatMap((event): ActivityItem[] => {
     const profile = profileById.get(event.userId);
     if (!profile?.username) return [];
-    const title =
-      event.kind === "follow" ? null : (titleByKey.get(`${event.mediaType}:${event.tmdbId}`) ?? null);
-    if (event.kind !== "follow" && !title) return [];
+    const title = titleByKey.get(`${event.mediaType}:${event.tmdbId}`);
+    if (!title) return [];
     const item = { ...event, username: profile.username, avatarUrl: profile.avatar_url, title };
     if (event.kind !== "like") return [item];
 
-    if (!isLikeable(event.review)) return [];
-    if (event.reviewerId === viewerId) return [{ ...item, reviewerUsername: null }];
+    if (event.reviewerId === viewerId || !isLikeable(event.review)) return [];
     const reviewer = profileById.get(event.reviewerId)?.username;
     return reviewer ? [{ ...item, reviewerUsername: reviewer }] : [];
   });
