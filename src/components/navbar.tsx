@@ -34,6 +34,11 @@ export const Navbar = async () => {
     ? await supabase.from("profiles").select("username").eq("id", user.id).single()
     : { data: null };
 
+  // On phones the tab bar replaces these links, and Log out is in settings.
+  // Without a username there is no tab bar (every page redirects to
+  // /choose-username), so the links stay and logging out remains possible.
+  const hasTabBar = Boolean(profile?.username);
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
@@ -57,7 +62,7 @@ export const Navbar = async () => {
             />
           </Link>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className={`items-center gap-1 sm:gap-2 ${hasTabBar ? "hidden sm:flex" : "flex"}`}>
             <NavLink href="/search" label="Search" icon={Search} />
             <NavLink href="/discover" label="Discover" icon={Compass} />
             {user ? (
