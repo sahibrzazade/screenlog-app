@@ -76,7 +76,7 @@ export const ProfileSection = ({
       {items.length === 0 && !capacity ? (
         <p className="mt-2 text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (
-        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-2 grid grid-cols-4 gap-2 sm:gap-3">
           {items.map((item) => {
             const poster = posterUrl(item.posterPath);
 
@@ -94,15 +94,15 @@ export const ProfileSection = ({
                       src={poster}
                       alt=""
                       fill
-                      sizes="(min-width: 640px) 25vw, 50vw"
+                      sizes="25vw"
                       className="object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center p-1 text-center text-xs text-subtle-foreground">
+                    <div className="flex h-full w-full items-center justify-center p-1 text-center text-xs wrap-anywhere text-subtle-foreground">
                       {item.title}
                     </div>
                   )}
-                  {item.dropped && <DroppedBadge variant="overlay" />}
+                  {item.dropped && <DroppedBadge variant="overlay" compactOnMobile />}
                 </div>
               </Link>
             );
