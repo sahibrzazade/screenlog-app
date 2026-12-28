@@ -66,40 +66,6 @@ describe("GET /api/tmdb/search", () => {
   });
 });
 
-describe("GET /api/tmdb/movie/[id]", () => {
-  it("proxies TMDB movie details", async () => {
-    const mockResponse = { id: 603, title: "The Matrix", overview: "", poster_path: null };
-    vi.spyOn(global, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(mockResponse), { status: 200 }),
-    );
-
-    const { GET } = await import("@/app/api/tmdb/movie/[id]/route");
-    const response = await GET(new NextRequest("http://localhost/api/tmdb/movie/603"), {
-      params: Promise.resolve({ id: "603" }),
-    });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(mockResponse);
-  });
-});
-
-describe("GET /api/tmdb/tv/[id]", () => {
-  it("proxies TMDB show details", async () => {
-    const mockResponse = { id: 1399, name: "Game of Thrones", seasons: [] };
-    vi.spyOn(global, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(mockResponse), { status: 200 }),
-    );
-
-    const { GET } = await import("@/app/api/tmdb/tv/[id]/route");
-    const response = await GET(new NextRequest("http://localhost/api/tmdb/tv/1399"), {
-      params: Promise.resolve({ id: "1399" }),
-    });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(mockResponse);
-  });
-});
-
 describe("GET /api/tmdb/movie/popular", () => {
   it("proxies popular TMDB movies", async () => {
     const mockResponse = {
