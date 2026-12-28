@@ -159,13 +159,3 @@ export const getNotifications = async (
         : null,
   };
 };
-
-/** How many notifications the viewer hasn't read; 0 if the count can't be read. */
-export const getUnreadCount = async (supabase: SupabaseClient, viewerId: string): Promise<number> => {
-  const { count } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", viewerId)
-    .is("read_at", null);
-  return count ?? 0;
-};

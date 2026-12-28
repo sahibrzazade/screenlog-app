@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Bookmark, BookOpen, CircleUserRound, Compass, LogOut, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/(auth)/actions";
-import { getUnreadCount } from "@/lib/notifications";
+import { getUnreadCount } from "@/lib/unread-count";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { NotificationBell } from "@/components/notification-bell";
 
@@ -35,7 +35,7 @@ export const Navbar = async () => {
   const [{ data: profile }, unreadCount] = user
     ? await Promise.all([
         supabase.from("profiles").select("username").eq("id", user.id).single(),
-        getUnreadCount(supabase, user.id),
+        getUnreadCount(supabase, user.id).then((count) => count ?? 0),
       ])
     : [{ data: null }, 0];
 
@@ -87,7 +87,9 @@ export const Navbar = async () => {
                 </>
               )}
             </div>
-            {profile?.username && <NotificationBell unreadCount={unreadCount} />}
+            {user && profile?.username && (
+              <NotificationBell userId={user.id} initialCount={unreadCount} />
+            )}
             {user ? (
               <form action={logout} className={`ml-1 ${hasTabBar ? "hidden md:block" : ""}`}>
                 <button
