@@ -7,12 +7,15 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
+import { toast } from "sonner";
 import { FollowButton } from "@/components/follow-button";
 import { toggleFollow } from "@/app/user/[username]/actions";
 
 vi.mock("@/app/user/[username]/actions", () => ({
   toggleFollow: vi.fn(),
 }));
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 afterEach(cleanup);
 
@@ -69,8 +72,8 @@ describe("FollowButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Follow" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to follow. Please try again.",
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Failed to follow. Please try again."),
     );
   });
 });

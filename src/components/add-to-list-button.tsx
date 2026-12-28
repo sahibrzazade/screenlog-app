@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ListPlus, Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { addListItem, createList, removeTitleFromList } from "@/app/list-actions";
+import { addListItem, createList, removeTitleFromList, type ListActionState } from "@/app/list-actions";
+import { CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import { getListMemberships, type ListMembership } from "@/lib/list-membership";
 import { createClient } from "@/lib/supabase/client";
 import { LIST_ITEM_MAX, LIST_TITLE_MAX } from "@/lib/validation/list";
@@ -16,6 +17,9 @@ type TitleProps = {
   title: string;
   viewerId: string;
 };
+
+/** Unlike a returned error, a lost connection throws. */
+const lostConnection = (): ListActionState => ({ error: CONNECTION_ERROR });
 
 type NewListFormProps = {
   /** Open with the field focused only when the user asked for it. */
@@ -42,7 +46,7 @@ const NewListForm = ({ autoFocus, onCreated }: NewListFormProps) => {
 
     const formData = new FormData();
     formData.set("title", title);
-    const result = await createList({}, formData);
+    const result = await createList({}, formData).catch(lostConnection);
 
     if (result.listId) {
       await onCreated({ id: result.listId, title: title.trim() });
@@ -145,9 +149,8 @@ const AddToListDialog = ({ tmdbId, mediaType, title, viewerId, onClose }: TitleP
     setPending(list.id, true);
     setRow(list.id, contains);
 
-    const result = contains
-      ? await addListItem(list.id, { tmdbId, mediaType })
-      : await removeTitleFromList(list.id, { tmdbId, mediaType });
+    const change = contains ? addListItem : removeTitleFromList;
+    const result = await change(list.id, { tmdbId, mediaType }).catch(lostConnection);
 
     if (result.error) {
       setRow(list.id, !contains);
@@ -157,7 +160,7 @@ const AddToListDialog = ({ tmdbId, mediaType, title, viewerId, onClose }: TitleP
   };
 
   const handleCreated = async (created: { id: string; title: string }) => {
-    const result = await addListItem(created.id, { tmdbId, mediaType });
+    const result = await addListItem(created.id, { tmdbId, mediaType }).catch(lostConnection);
     if (result.error) toast.error(result.error);
     const added = !result.error;
     setLists((rows) => [

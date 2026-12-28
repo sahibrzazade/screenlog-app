@@ -4,15 +4,19 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PasswordInput } from "@/components/password-input";
 import { changePassword, type ChangePasswordState } from "@/app/settings/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
+
+const savePassword = catchLostConnection(changePassword, () => ({ error: CONNECTION_ERROR }));
 
 export const ChangePasswordForm = () => {
   const [state, formAction, pending] = useActionState<ChangePasswordState, FormData>(
-    changePassword,
+    savePassword,
     undefined,
   );
   const [isOpen, setIsOpen] = useState(false);
   const handledSuccessRef = useRef(false);
   const currentPasswordRef = useRef<HTMLInputElement>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const passwordsMismatch =
@@ -67,6 +71,8 @@ export const ChangePasswordForm = () => {
           required
           autoComplete="current-password"
           className="mt-1"
+          value={currentPassword}
+          onChange={(event) => setCurrentPassword(event.target.value)}
         />
       </div>
       <div>

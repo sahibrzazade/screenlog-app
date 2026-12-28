@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vite
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import { addListItem, createList, removeTitleFromList } from "@/app/list-actions";
 import { AddToListButton } from "@/components/add-to-list-button";
 import { getListMemberships, type ListMembership } from "@/lib/list-membership";
@@ -94,6 +95,17 @@ describe("AddToListButton", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Failed to add the title."));
     expect(screen.getByRole("checkbox", { name: /List a/ })).not.toBeChecked();
     expect(screen.getByText("2 titles")).toBeInTheDocument();
+  });
+
+  it("rolls back and stays usable when the connection is lost", async () => {
+    vi.mocked(addListItem).mockRejectedValue(new TypeError("Failed to fetch"));
+    await open([row("a")]);
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: /List a/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(CONNECTION_ERROR));
+    expect(screen.getByRole("checkbox", { name: /List a/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /List a/ })).toBeEnabled();
   });
 
   it("disables a full list unless the title is on it, saying so in text", async () => {

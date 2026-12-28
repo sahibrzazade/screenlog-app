@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { ListActionState } from "@/app/list-actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import { LIST_DESCRIPTION_MAX, LIST_TITLE_MAX } from "@/lib/validation/list";
 
 type ListFormDialogProps = {
@@ -34,7 +35,7 @@ export const ListFormDialog = ({ dialogTitle, submitLabel, action, list, onSucce
   const [description, setDescription] = useState(list?.description ?? "");
 
   const [state, formAction, pending] = useActionState<ListActionState, FormData>(async (previous, formData) => {
-    const next = await action(previous, formData);
+    const next = await catchLostConnection(action, () => ({ error: CONNECTION_ERROR }))(previous, formData);
     if (next.listId) onSuccess(next.listId);
     return next;
   }, {});

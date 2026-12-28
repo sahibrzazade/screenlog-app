@@ -1,10 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { toast } from "sonner";
 import {
   toggleFollow,
   type ToggleFollowState,
 } from "@/app/user/[username]/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
+
+const toggle = catchLostConnection(toggleFollow, (state) => ({ ...state, error: CONNECTION_ERROR }));
 
 type FollowButtonProps = {
   targetUserId: string;
@@ -30,10 +34,14 @@ export const FollowButton = ({
   const [state, formAction, pending] = useActionState<
     ToggleFollowState,
     FormData
-  >(toggleFollow, { following: initialFollowing });
+  >(toggle, { following: initialFollowing });
+
+  useEffect(() => {
+    if (state.error) toast.error(state.error);
+  }, [state]);
 
   return (
-    <form action={formAction} className="flex flex-col items-end gap-1">
+    <form action={formAction}>
       <input type="hidden" name="targetUserId" value={targetUserId} />
       <input type="hidden" name="following" value={String(state.following)} />
       <button
@@ -44,11 +52,6 @@ export const FollowButton = ({
       >
         {state.following ? "Following" : "Follow"}
       </button>
-      {state.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {state.error}
-        </p>
-      )}
     </form>
   );
 };

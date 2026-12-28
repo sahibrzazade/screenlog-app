@@ -6,6 +6,8 @@ import { watchlistToggleSchema } from "@/lib/validation/watchlist";
 
 export type ToggleWatchlistState = { inWatchlist: boolean; error?: string };
 
+const UNIQUE_VIOLATION = "23505";
+
 /** The watchlist is shown on the profile and its see-all page (/watchlist only redirects). */
 const revalidateWatchlistPages = () => {
   revalidatePath("/user/[username]", "page");
@@ -63,7 +65,9 @@ export const toggleWatchlist = async (
     .from("watchlist")
     .insert({ user_id: user.id, tmdb_id: tmdbId, media_type: mediaType });
 
-  if (error) {
+  // Already there (e.g. a retry after the first response got lost): the desired
+  // end state already holds, so treat it as success.
+  if (error && error.code !== UNIQUE_VIOLATION) {
     return {
       ...prevState,
       error: "Failed to update your watchlist. Please try again.",

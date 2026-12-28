@@ -7,6 +7,8 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
+import { toast } from "sonner";
+import { CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { toggleWatchlist } from "@/app/watchlist/actions";
 
@@ -98,8 +100,20 @@ describe("WatchlistButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add to watchlist" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to update your watchlist. Please try again.",
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Failed to update your watchlist. Please try again."),
     );
+  });
+
+  it("stays usable and says so when the connection is lost", async () => {
+    vi.mocked(toggleWatchlist).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    vi.mocked(toggleWatchlist).mockResolvedValueOnce({ inWatchlist: true });
+    render(<WatchlistButton tmdbId={550} mediaType="movie" initialInWatchlist={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to watchlist" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(CONNECTION_ERROR));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to watchlist" }));
+    expect(await screen.findByRole("button", { name: "In watchlist" })).toBeInTheDocument();
   });
 });

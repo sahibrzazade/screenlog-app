@@ -6,10 +6,13 @@ import { toast } from "sonner";
 import { Check, Pencil, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { usernameSchema } from "@/lib/validation/username";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import {
   updateUsername,
   type UpdateUsernameState,
 } from "@/lib/actions/username";
+
+const saveUsername = catchLostConnection(updateUsername, () => ({ error: CONNECTION_ERROR }));
 
 type UsernameFormProps = {
   defaultUsername?: string;
@@ -24,7 +27,7 @@ export const UsernameForm = ({
   const [state, formAction, pending] = useActionState<
     UpdateUsernameState,
     FormData
-  >(updateUsername, {});
+  >(saveUsername, {});
   const handledSuccessRef = useRef(false);
   const [username, setUsername] = useState(defaultUsername ?? "");
   const [isChecking, setIsChecking] = useState(false);

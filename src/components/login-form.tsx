@@ -5,9 +5,12 @@ import Link from "next/link";
 import { FcGoogle } from "react-icons/fc";
 import { PasswordInput } from "@/components/password-input";
 import { login, loginWithGoogle } from "@/app/(auth)/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
+
+const loginOrFail = catchLostConnection(login, () => ({ error: CONNECTION_ERROR }));
 
 export const LoginForm = () => {
-  const [state, formAction, pending] = useActionState(login, undefined);
+  const [state, formAction, pending] = useActionState(loginOrFail, undefined);
 
   // Submitting via onSubmit instead of <form action> because React resets a
   // form after its action runs — including on a failed login, which would

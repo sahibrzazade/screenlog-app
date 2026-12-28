@@ -5,13 +5,16 @@ import { toast } from "sonner";
 import { deleteList, updateList, type ListActionState } from "@/app/list-actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ListFormDialog } from "@/components/list-form-dialog";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import type { ListDetails } from "@/lib/lists";
+
+const deleteOrFail = catchLostConnection(deleteList, () => ({ error: CONNECTION_ERROR }));
 
 /** The owner's Edit and Delete buttons. A successful delete redirects on the server. */
 export const ListOwnerActions = ({ list }: { list: ListDetails }) => {
   const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleteState, deleteAction, deletePending] = useActionState<ListActionState, FormData>(deleteList, {});
+  const [deleteState, deleteAction, deletePending] = useActionState<ListActionState, FormData>(deleteOrFail, {});
 
   return (
     <div className="flex shrink-0 gap-2">

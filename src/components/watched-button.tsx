@@ -8,6 +8,7 @@ import {
   type ToggleMovieWatchedState,
 } from "@/app/movie/[id]/actions";
 import { toggleShowWatched, toggleSeasonWatched } from "@/app/tv/[id]/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import type { ShowStatus } from "@/lib/validation/show-log";
 
 type WatchedButtonProps =
@@ -49,7 +50,10 @@ export const WatchedButton = (props: WatchedButtonProps) => {
   const [state, formAction, pending] = useActionState<
     ToggleMovieWatchedState,
     FormData
-  >(action, { isWatched: initialIsWatched });
+  >(
+    catchLostConnection(action, (state) => ({ ...state, error: CONNECTION_ERROR })),
+    { isWatched: initialIsWatched },
+  );
 
   // The displayed/submitted state tracks initialIsWatched directly, not
   // state.isWatched, because the log can also become watched/unwatched from
@@ -65,7 +69,10 @@ export const WatchedButton = (props: WatchedButtonProps) => {
 
   const prevStateIsWatchedRef = useRef(initialIsWatched);
   useEffect(() => {
-    if (state.error) return;
+    if (state.error) {
+      toast.error(state.error);
+      return;
+    }
     if (state.isWatched !== prevStateIsWatchedRef.current) {
       toast.success(
         isShow
@@ -93,7 +100,7 @@ export const WatchedButton = (props: WatchedButtonProps) => {
   const className = !isWatched ? OFF_CLASS : dropped ? DROPPED_CLASS : ON_CLASS;
 
   return (
-    <form action={formAction} className="flex flex-col gap-1 self-stretch sm:self-start">
+    <form action={formAction} className="self-stretch sm:self-start">
       <input
         type="hidden"
         name={mediaType === "movie" ? "tmdbMovieId" : "tmdbShowId"}
@@ -113,11 +120,6 @@ export const WatchedButton = (props: WatchedButtonProps) => {
         <Icon className="size-4" aria-hidden />
         {label}
       </button>
-      {state.error && (
-        <p role="alert" className="text-xs text-destructive">
-          {state.error}
-        </p>
-      )}
     </form>
   );
 };

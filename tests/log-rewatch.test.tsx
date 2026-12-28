@@ -1,9 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { LogMovieForm } from "@/components/log-movie-form";
 import { LogShowForm } from "@/components/log-show-form";
-import { setMovieRating } from "@/app/movie/[id]/actions";
+import { logMovie, setMovieRating } from "@/app/movie/[id]/actions";
+import { CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import type { OwnWatch } from "@/lib/logs/queries";
 
 vi.mock("@/app/movie/[id]/actions", () => ({
@@ -174,5 +176,35 @@ describe("Watched N times", () => {
 
     fireEvent.click(within(modal()).getByRole("button", { name: "Delete" }));
     expect(screen.getByText(/This undated watch and its rating/)).toBeInTheDocument();
+  });
+});
+
+describe("Failed saves", () => {
+  it("keeps the typed review when the connection is lost, then saves it", async () => {
+    vi.mocked(logMovie).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    vi.mocked(logMovie).mockResolvedValueOnce({ success: true });
+    renderMovie([latest]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit review" }));
+    const review = () => within(modal()).getByLabelText("Review (optional)");
+    fireEvent.change(review(), { target: { value: "A long new review" } });
+
+    fireEvent.click(within(modal()).getByRole("button", { name: "Save changes" }));
+    expect(await within(modal()).findByRole("alert")).toHaveTextContent(CONNECTION_ERROR);
+    expect(review()).toHaveValue("A long new review");
+
+    fireEvent.click(within(modal()).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Changes saved"));
+    expect((vi.mocked(logMovie).mock.lastCall![1] as FormData).get("review")).toBe("A long new review");
+  });
+
+  it("puts the saved stars back when a rating can't be saved", async () => {
+    vi.mocked(setMovieRating).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    renderMovie([latest]);
+
+    // The card's stars come first; the closed modal has its own.
+    fireEvent.click(screen.getAllByLabelText("Rate 2 out of 5 stars")[0]);
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(CONNECTION_ERROR));
+    await waitFor(() => expect(screen.getAllByLabelText("Rate 4 out of 5 stars")[0]).toBeChecked());
   });
 });

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { RatingStars } from "@/components/rating-stars";
 import { WatchedButton } from "@/components/watched-button";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import { todayIso } from "@/lib/date";
 import { formatWatchDate } from "@/lib/diary-dates";
 import type { MutationState, RatingState } from "@/lib/logs/mutations";
@@ -212,25 +213,26 @@ export const LogTitleForm = ({
   }
 
   const [state, formAction, pending] = useActionState<MutationState, FormData>(
-    actions.log,
+    catchLostConnection(actions.log, () => ({ error: CONNECTION_ERROR })),
     undefined,
   );
   const [deleteState, deleteFormAction, deletePending] = useActionState<
     MutationState,
     FormData
-  >(actions.deleteLog, undefined);
+  >(catchLostConnection(actions.deleteLog, () => ({ error: CONNECTION_ERROR })), undefined);
   const [ratingState, ratingAction] = useActionState<RatingState, FormData>(
-    actions.setRating,
+    catchLostConnection(actions.setRating, (state) => ({ ...state, error: CONNECTION_ERROR })),
     { rating: initialLog?.rating ?? null },
   );
+  const clearField = catchLostConnection(actions.clearField, () => ({ error: CONNECTION_ERROR }));
   const [clearRatingState, clearRatingAction] = useActionState<
     MutationState,
     FormData
-  >(actions.clearField, undefined);
+  >(clearField, undefined);
   const [clearReviewState, clearReviewAction, clearReviewPending] = useActionState<
     MutationState,
     FormData
-  >(actions.clearField, undefined);
+  >(clearField, undefined);
 
   const [rating, setRating] = useState<number | null>(initialLog?.rating ?? null);
   const wasExistingLogRef = useRef(initialLog !== null);
@@ -240,7 +242,7 @@ export const LogTitleForm = ({
   const ratingDispatchedRef = useRef(false);
   // Whether the last form submission added a watch, for its toast.
   const submittedNewWatchRef = useRef(false);
-  // Bumped only on a real delete, to reset the date/review form fields.
+  // Bumped on a successful save or delete, to reset the form fields.
   const [formResetKey, setFormResetKey] = useState(0);
   const [modalTarget, setModalTarget] = useState<ModalTarget | null>(null);
   // Stars in the modal for a new watch (saved with the form) or an earlier
@@ -307,13 +309,31 @@ export const LogTitleForm = ({
     setRating(initialLog?.rating ?? null);
   }
 
-  // A new watch, once saved, is an ordinary watch: close its (empty) modal so
-  // a second save can't add it twice.
+  // A failed rating change puts the saved stars back.
+  const [prevRatingState, setPrevRatingState] = useState(ratingState);
+  const [prevClearRatingState, setPrevClearRatingState] = useState(clearRatingState);
+  if (ratingState !== prevRatingState || clearRatingState !== prevClearRatingState) {
+    const failed =
+      ratingState !== prevRatingState
+        ? ratingState.error !== undefined
+        : clearRatingState !== undefined && "error" in clearRatingState;
+    setPrevRatingState(ratingState);
+    setPrevClearRatingState(clearRatingState);
+    if (failed) {
+      setRating(initialLog?.rating ?? null);
+      if (!isNewWatch) setModalRating(modalLog?.rating ?? null);
+    }
+  }
+
+  // Only a saved form starts over from the saved values; a failed one keeps
+  // what was typed. A new watch, once saved, is an ordinary watch: close its
+  // (empty) modal so a second save can't add it twice.
   const [prevState, setPrevState] = useState(state);
   if (state !== prevState) {
     setPrevState(state);
-    if (state && "success" in state && modalTarget === "new") {
-      setModalTarget(null);
+    if (state && "success" in state) {
+      setFormResetKey((k) => k + 1);
+      if (modalTarget === "new") setModalTarget(null);
     }
   }
 
@@ -346,7 +366,11 @@ export const LogTitleForm = ({
   }
 
   useEffect(() => {
-    if (ratingDispatchedRef.current && !ratingState.error) {
+    if (ratingState.error) {
+      toast.error(ratingState.error);
+      return;
+    }
+    if (ratingDispatchedRef.current) {
       toast.success("Rating saved");
       wasExistingLogRef.current = true;
     }
@@ -355,12 +379,16 @@ export const LogTitleForm = ({
   useEffect(() => {
     if (clearRatingState && "success" in clearRatingState) {
       toast.success("Rating removed");
+    } else if (clearRatingState?.error) {
+      toast.error(clearRatingState.error);
     }
   }, [clearRatingState]);
 
   useEffect(() => {
     if (clearReviewState && "success" in clearReviewState) {
       toast.success("Review removed");
+    } else if (clearReviewState?.error) {
+      toast.error(clearReviewState.error);
     }
   }, [clearReviewState]);
 
@@ -406,9 +434,6 @@ export const LogTitleForm = ({
   const hasRating = initialLog?.rating !== null && initialLog?.rating !== undefined;
   const modalRatingValue = modalIsCardLog ? rating : modalRating;
   const modalHasRating = modalIsCardLog ? hasRating : modalRating !== null;
-  const ratingErrorMessage =
-    ratingState?.error ??
-    (clearRatingState && "error" in clearRatingState ? clearRatingState.error : undefined);
 
   // Movies and seasons: the modal says whether it adds a watch or which one it
   // edits, so "Log again" and "Edit review" never look alike.
@@ -469,11 +494,6 @@ export const LogTitleForm = ({
               <span aria-hidden className="size-11 shrink-0 sm:hidden" />
             )}
           </div>
-          {ratingErrorMessage && (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {ratingErrorMessage}
-            </p>
-          )}
         </div>
 
         <button
@@ -620,20 +640,19 @@ export const LogTitleForm = ({
                   </button>
                 )}
               </div>
-              {ratingErrorMessage && (
-                <p role="alert" className="mt-1 text-sm text-destructive">
-                  {ratingErrorMessage}
-                </p>
-              )}
             </div>
 
             <form
               // A different watch (or a new one) gets fresh field defaults.
               key={`${formResetKey}-${isNewWatch ? "new" : (modalLog?.id ?? "none")}`}
               id={formId}
-              action={formAction}
-              onSubmit={() => {
+              // Not <form action>: React resets the form when that finishes, a
+              // failed save included, which would wipe a typed review.
+              onSubmit={(event) => {
+                event.preventDefault();
                 submittedNewWatchRef.current = isNewWatch;
+                const formData = new FormData(event.currentTarget);
+                startTransition(() => formAction(formData));
               }}
               className="flex flex-col gap-4"
             >
@@ -674,10 +693,8 @@ export const LogTitleForm = ({
               {droppable && (
                 <div>
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium">
-                    {/* Uncontrolled on purpose: React 19 resets the form after a
-                        successful action, which would desync a controlled
-                        checkbox from its state. defaultChecked follows the
-                        saved status, so the reset lands on the saved value. */}
+                    {/* Uncontrolled: the form's key resets it after a save, and
+                        defaultChecked follows the saved status. */}
                     <input
                       type="checkbox"
                       name="dropped"
@@ -727,11 +744,6 @@ export const LogTitleForm = ({
               {state && "error" in state && (
                 <p role="alert" className="text-destructive">
                   {state.error}
-                </p>
-              )}
-              {clearReviewState && "error" in clearReviewState && (
-                <p role="alert" className="text-destructive">
-                  {clearReviewState.error}
                 </p>
               )}
             </form>

@@ -4,8 +4,11 @@ import { useActionState, useEffect, useOptimistic } from "react";
 import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { toggleReviewLike, type ToggleReviewLikeState } from "@/app/review-like-actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import type { ReviewKind } from "@/lib/validation/review-like";
 import { ReviewLikeCount } from "@/components/review-like-count";
+
+const toggle = catchLostConnection(toggleReviewLike, (state) => ({ ...state, error: CONNECTION_ERROR }));
 
 type ReviewLikeButtonProps = {
   logKind: ReviewKind;
@@ -33,7 +36,7 @@ export const ReviewLikeButton = ({
   reviewerName,
   viewerId,
 }: ReviewLikeButtonProps) => {
-  const [state, formAction, pending] = useActionState<ToggleReviewLikeState, FormData>(toggleReviewLike, {
+  const [state, formAction, pending] = useActionState<ToggleReviewLikeState, FormData>(toggle, {
     liked: initialLiked,
   });
   const [liked, setOptimisticLiked] = useOptimistic(state.liked);
