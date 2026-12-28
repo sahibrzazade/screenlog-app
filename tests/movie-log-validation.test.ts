@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { watchedDateInput } from "@/lib/validation/log-fields";
 import { movieLogSchema } from "@/lib/validation/movie-log";
 
@@ -9,6 +9,10 @@ const validInput = {
 };
 
 describe("movieLogSchema", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("accepts valid input and coerces types", () => {
     const result = movieLogSchema.safeParse(validInput);
     expect(result.success).toBe(true);
@@ -29,6 +33,20 @@ describe("movieLogSchema", () => {
       watchedDate: future.toISOString().slice(0, 10),
     });
     expect(result.success).toBe(false);
+  });
+
+  it.each([
+    ["2026-12-27T23:00:00Z", "2026-12-28", true], // 03:00 on the 28th in UTC+4
+    ["2026-12-27T10:00:00Z", "2026-12-28", true], // midnight in UTC+14
+    ["2026-12-27T09:59:59Z", "2026-12-28", false], // still the 27th everywhere
+    ["2026-12-27T23:00:00Z", "2026-12-29", false],
+  ])("at %s, a watched date of %s is accepted: %s", (now, watchedDate, accepted) => {
+    vi.useFakeTimers({ now: new Date(now) });
+    expect(movieLogSchema.safeParse({ ...validInput, watchedDate }).success).toBe(accepted);
+  });
+
+  it("rejects a date that doesn't exist", () => {
+    expect(movieLogSchema.safeParse({ ...validInput, watchedDate: "2020-13-45" }).success).toBe(false);
   });
 
   it("keeps a non-empty review after trimming", () => {
