@@ -1,13 +1,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { TabBar } from "@/components/tab-bar";
 
 const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname }));
 
 const renderAt = (pathname: string) => {
   usePathname.mockReturnValue(pathname);
-  render(<MobileTabBar username="alice" />);
+  render(<TabBar username="alice" />);
 };
 
 /** Label and aria-current of every highlighted tab. */
@@ -17,7 +17,7 @@ const activeTabs = () =>
     .filter((link) => link.hasAttribute("aria-current"))
     .map((link) => [link.textContent, link.getAttribute("aria-current")]);
 
-describe("MobileTabBar", () => {
+describe("TabBar", () => {
   afterEach(cleanup);
 
   it("links to the five main destinations", () => {

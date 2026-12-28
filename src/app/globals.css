@@ -24,15 +24,22 @@
 
   --ring: #c9a227;
 
-  /* Space the mobile tab bar covers; zero on pages and screens without it. */
+  /* Space the tab bar covers; zero on pages without it. */
   --tab-bar-height: 0px;
   scroll-padding-bottom: var(--tab-bar-height);
 }
 
-/* Same breakpoint as the bar's `md:hidden`, same height as its `h-14`. */
+/* Full-width bar: same height as its `h-14`. */
 @media (width < 48rem) {
   :root:has([data-tab-bar]) {
     --tab-bar-height: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* From `md` it floats as a dock: its height plus the 1rem gap on both sides. */
+@media (width >= 48rem) {
+  :root:has([data-tab-bar]) {
+    --tab-bar-height: 5.5rem;
   }
 }
 

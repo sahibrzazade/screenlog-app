@@ -1082,8 +1082,10 @@ feed is what the people they follow are doing; no event appears in both.
 - **Undo:** unfollowing, unliking, or deleting the review or the actor's
   account removes the notification.
 - **Bell:** in the navbar at every width, with the unread count (`9+` above
-  nine), linking to `/notifications`. Below 768px the tab bar replaces the
-  other navbar links.
+  nine), linking to `/notifications`. For signed-in
+  users the tab bar replaces the other navbar links: full width at the bottom
+  below 768px, a centered floating dock from 768px, where the navbar also has
+  an avatar menu with Settings and Log out. Guests keep the navbar links.
 - **Page:** `/notifications`, signed-in only, newest first, 20 at a time with
   "Show more". Opening it marks everything up to the newest item as read;
   items that were unread stay highlighted for that visit. Every row is shown,

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/(auth)/actions";
 import { getUnreadCount } from "@/lib/unread-count";
 import { AccountMenu } from "@/components/account-menu";
-import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { TabBar } from "@/components/tab-bar";
 import { NotificationBell } from "@/components/notification-bell";
 
 const NavLink = ({
@@ -40,11 +40,6 @@ export const Navbar = async () => {
       ])
     : [{ data: null }, 0];
 
-  // Below `md` the tab bar replaces these links, and Log out is in settings.
-  // Without a username there is no tab bar (every page redirects to
-  // /choose-username), so the links stay and logging out remains possible.
-  const hasTabBar = Boolean(profile?.username);
-
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
@@ -69,28 +64,25 @@ export const Navbar = async () => {
           </Link>
 
           <div className="flex items-center gap-1 lg:gap-2">
-            <div className={`items-center gap-1 lg:gap-2 ${hasTabBar ? "hidden md:flex" : "flex"}`}>
-              <NavLink href="/search" label="Search" icon={Search} />
-              <NavLink href="/discover" label="Discover" icon={Compass} />
-              {user && (
-                <>
-                  <NavLink
-                    href={profile?.username ? `/user/${profile.username}/watchlist` : "/choose-username"}
-                    label="Watchlist"
-                    icon={Bookmark}
-                  />
-                  <NavLink href="/diary" label="Diary" icon={BookOpen} />
-                  <NavLink
-                    href={profile?.username ? `/user/${profile.username}` : "/choose-username"}
-                    label="Profile"
-                    icon={CircleUserRound}
-                  />
-                </>
-              )}
-            </div>
+            {/* The tab bar replaces these links. Without a username there is none
+                (every page redirects to /choose-username), so they stay. */}
+            {!profile?.username && (
+              <div className="flex items-center gap-1 lg:gap-2">
+                <NavLink href="/search" label="Search" icon={Search} />
+                <NavLink href="/discover" label="Discover" icon={Compass} />
+                {user && (
+                  <>
+                    <NavLink href="/choose-username" label="Watchlist" icon={Bookmark} />
+                    <NavLink href="/diary" label="Diary" icon={BookOpen} />
+                    <NavLink href="/choose-username" label="Profile" icon={CircleUserRound} />
+                  </>
+                )}
+              </div>
+            )}
             {user && profile?.username && (
               <NotificationBell userId={user.id} initialCount={unreadCount} />
             )}
+            {/* Phones log out from settings, which the Profile tab leads to. */}
             {profile?.username ? (
               <div className="ml-2 hidden md:block">
                 <AccountMenu username={profile.username} avatarUrl={profile.avatar_url} />
@@ -126,7 +118,7 @@ export const Navbar = async () => {
         </nav>
       </header>
       {/* Outside the header: its backdrop blur would anchor the fixed bar to it. */}
-      {profile?.username && <MobileTabBar username={profile.username} />}
+      {profile?.username && <TabBar username={profile.username} />}
     </>
   );
 };

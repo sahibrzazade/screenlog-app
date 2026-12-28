@@ -33,9 +33,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Navbar />
         <div className="flex-1">{children}</div>
         <Footer />
+        {/* Just below the navbar (h-14), clear of the bell and the tab bar. */}
         <Toaster
-          offset={{ bottom: "calc(var(--tab-bar-height) + 24px)" }}
-          mobileOffset={{ bottom: "calc(var(--tab-bar-height) + 16px)" }}
+          position="top-right"
+          offset={{ top: "4.5rem" }}
+          mobileOffset={{ top: "4.25rem" }}
         />
       </body>
     </html>
