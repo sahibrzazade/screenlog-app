@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { Navbar } from "@/components/navbar";
@@ -20,6 +20,9 @@ export const metadata: Metadata = {
   description: "Track the movies and shows you watch.",
 };
 
+// `cover` exposes the safe area insets the mobile tab bar pads itself with.
+export const viewport: Viewport = { viewportFit: "cover" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -30,7 +33,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Navbar />
         <div className="flex-1">{children}</div>
         <Footer />
-        <Toaster />
+        <Toaster
+          offset={{ bottom: "calc(var(--tab-bar-height) + 24px)" }}
+          mobileOffset={{ bottom: "calc(var(--tab-bar-height) + 16px)" }}
+        />
       </body>
     </html>
   );
