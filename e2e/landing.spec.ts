@@ -13,7 +13,9 @@ const CHAPTERS = [
 
 /** Brings a chapter's stage on screen and returns its heading. */
 const showChapter = async (page: Page, id: string, heading: string) => {
-  const section = page.locator(`section#${id}`);
+  // While a chapter streams in, its fallback and the still hidden real section
+  // share an id for a moment; only one of them is visible.
+  const section = page.locator(`section#${id}:visible`);
   await section.scrollIntoViewIfNeeded();
   // Scroll on into the chapter's hold, where its stage sticks to the viewport.
   await page.mouse.wheel(0, 400);
