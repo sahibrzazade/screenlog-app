@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { LogMovieForm } from "@/components/log-movie-form";
 import { todayIso } from "@/lib/date";
 import type { OwnWatch } from "@/lib/logs/queries";
@@ -45,6 +46,23 @@ const addToDiary = () => within(modal()).getByLabelText("Add to diary");
 const dateInput = () => within(modal()).getByLabelText("Watched date") as HTMLInputElement;
 
 describe("Add to diary", () => {
+  it("leaves today out of the server HTML and fills it in after hydration", () => {
+    const form = <LogMovieForm tmdbMovieId={438631} title="Dune" posterUrl={null} watches={[]} />;
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(form);
+
+    const serverInput = container.querySelector<HTMLInputElement>("#watchedDate");
+    expect(serverInput?.value).toBe("");
+    expect(serverInput?.max).toBe("");
+
+    render(form, { container, hydrate: true });
+
+    const input = container.querySelector<HTMLInputElement>("#watchedDate");
+    expect(input?.value).toBe(todayIso());
+    expect(input?.max).toBe(todayIso());
+  });
+
   it("starts ticked with today's date on a first log", () => {
     renderMovie([]);
     fireEvent.click(screen.getByRole("button", { name: "Rate & review" }));

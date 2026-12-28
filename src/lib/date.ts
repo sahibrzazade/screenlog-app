@@ -1,5 +1,13 @@
-/** Today's date as an ISO `YYYY-MM-DD` string (local time). */
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+/**
+ * Today's date as an ISO `YYYY-MM-DD` string, in the runtime's own time zone:
+ * the user's in the browser, the host's (usually UTC) on the server.
+ */
+export const todayIso = () => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+};
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

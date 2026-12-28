@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown, RotateCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -78,6 +78,16 @@ type LogTitleFormProps = {
 /** Which log the modal edits: the card's, a watch from the list, or a new watch. */
 type ModalTarget = "current" | "new" | { watchId: string };
 
+const subscribeNever = () => () => {};
+
+/** False in the server HTML and while hydrating, true from then on. */
+const useHydrated = () =>
+  useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+
 /**
  * The log form's optional date: an "Add to diary" checkbox that, unticked,
  * saves the log without a date (migration 0023), and the date input it
@@ -94,8 +104,14 @@ const WatchedDateField = ({
   idPrefix: string;
   label: string;
   defaultChecked: boolean;
-  defaultDate: string;
+  /** Null starts the input on the user's today. */
+  defaultDate: string | null;
 }) => {
+  // The server can't know the user's today (its clock is in another time
+  // zone), so the input only gets it in the browser.
+  const hydrated = useHydrated();
+  const today = hydrated ? todayIso() : undefined;
+
   // Mirrors the (uncontrolled) checkbox, only to enable the date input.
   const [hasDate, setHasDate] = useState(defaultChecked);
   const checkboxRef = useRef<HTMLInputElement>(null);
@@ -142,13 +158,15 @@ const WatchedDateField = ({
           {label}
         </label>
         <input
+          // Remounts once hydrated, so today's default reaches the input.
+          key={hydrated ? "client" : "server"}
           id="watchedDate"
           name="watchedDate"
           type="date"
           required
           disabled={!hasDate}
-          defaultValue={defaultDate}
-          max={todayIso()}
+          defaultValue={defaultDate ?? today}
+          max={today}
           className="rounded-md border border-border bg-surface px-3 py-1.5 text-foreground focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         />
       </div>
@@ -632,7 +650,7 @@ export const LogTitleForm = ({
                 // A new watch (or a first log) starts dated today; an existing
                 // log keeps what it was saved with, undated included.
                 defaultChecked={modalLog === null || modalLog.watchedDate !== null}
-                defaultDate={modalLog?.watchedDate ?? todayIso()}
+                defaultDate={modalLog?.watchedDate ?? null}
               />
               {rewatchable && (
                 <div>
