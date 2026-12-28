@@ -7,6 +7,7 @@ test("logs in, logs out, and logs back in", async ({ page }) => {
   try {
     await logInAndWait(page, user.email);
 
+    await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
 

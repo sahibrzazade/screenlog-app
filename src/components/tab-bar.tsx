@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, CircleUserRound, Compass, Search } from "lucide-react";
 
 /**
- * Bottom navigation for signed-in users on phones and small tablets; the navbar's links cover
- * larger screens. The `data-tab-bar` attribute makes globals.css reserve the
- * bar's height under the page (see `--tab-bar-height`).
+ * Main navigation for signed-in users: a full-width bar at the bottom of the
+ * screen, and a centered floating dock from `md`. The `data-tab-bar` attribute
+ * makes globals.css reserve its height under the page (see `--tab-bar-height`).
  */
-export const MobileTabBar = ({ username }: { username: string }) => {
+export const TabBar = ({ username }: { username: string }) => {
   const pathname = usePathname();
   const profile = `/user/${username}`;
   const watchlist = `${profile}/watchlist`;
@@ -36,11 +36,11 @@ export const MobileTabBar = ({ username }: { username: string }) => {
     <nav
       aria-label="Main tabs"
       data-tab-bar
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:inset-x-auto md:bottom-4 md:left-1/2 md:-translate-x-1/2 md:rounded-2xl md:border md:bg-surface/85 md:pb-0 md:shadow-xl md:shadow-black/50 md:backdrop-blur-md"
     >
-      <ul className="flex h-14">
+      <ul className="flex h-14 md:px-2">
         {tabs.map(({ href, label, icon: Icon, active }) => (
-          <li key={label} className="min-w-0 flex-1">
+          <li key={label} className="min-w-0 flex-1 md:w-24 md:flex-none">
             <Link
               href={href}
               // "page" is for the exact destination, "true" for a page inside it.
