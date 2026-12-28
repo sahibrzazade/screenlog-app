@@ -7,6 +7,9 @@ import {
   toggleWatchlist,
   type ToggleWatchlistState,
 } from "@/app/watchlist/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
+
+const toggle = catchLostConnection(toggleWatchlist, (state) => ({ ...state, error: CONNECTION_ERROR }));
 
 type WatchlistButtonProps = {
   tmdbId: number;
@@ -24,11 +27,14 @@ export const WatchlistButton = ({
   const [state, formAction, pending] = useActionState<
     ToggleWatchlistState,
     FormData
-  >(toggleWatchlist, { inWatchlist: initialInWatchlist });
+  >(toggle, { inWatchlist: initialInWatchlist });
   const prevInWatchlistRef = useRef(initialInWatchlist);
 
   useEffect(() => {
-    if (state.error) return;
+    if (state.error) {
+      toast.error(state.error);
+      return;
+    }
     if (state.inWatchlist !== prevInWatchlistRef.current) {
       toast.success(
         state.inWatchlist ? "Added to watchlist" : "Removed from watchlist",
@@ -39,7 +45,7 @@ export const WatchlistButton = ({
   }, [state, onToggle]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-1">
+    <form action={formAction}>
       <input type="hidden" name="tmdbId" value={tmdbId} />
       <input type="hidden" name="mediaType" value={mediaType} />
       <input
@@ -60,11 +66,6 @@ export const WatchlistButton = ({
           <Bookmark className="size-4.5" />
         )}
       </button>
-      {state.error && (
-        <p role="alert" className="text-destructive">
-          {state.error}
-        </p>
-      )}
     </form>
   );
 };

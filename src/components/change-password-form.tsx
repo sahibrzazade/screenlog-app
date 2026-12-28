@@ -4,19 +4,30 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PasswordInput } from "@/components/password-input";
 import { changePassword, type ChangePasswordState } from "@/app/settings/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
+
+const savePassword = catchLostConnection(changePassword, () => ({ error: CONNECTION_ERROR }));
 
 export const ChangePasswordForm = () => {
   const [state, formAction, pending] = useActionState<ChangePasswordState, FormData>(
-    changePassword,
+    savePassword,
     undefined,
   );
   const [isOpen, setIsOpen] = useState(false);
-  const handledSuccessRef = useRef(false);
   const currentPasswordRef = useRef<HTMLInputElement>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const passwordsMismatch =
     confirmNewPassword.length > 0 && newPassword !== confirmNewPassword;
+
+  // Closing also forgets the passwords, so reopening starts empty.
+  const close = () => {
+    setIsOpen(false);
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+  };
 
   // Adjusting state when a value changes, during render rather than in an
   // effect (https://react.dev/learn/you-might-not-need-an-effect): once a
@@ -27,13 +38,12 @@ export const ChangePasswordForm = () => {
   if (state !== prevState) {
     setPrevState(state);
     if (state && "success" in state) {
-      setIsOpen(false);
+      close();
     }
   }
 
   useEffect(() => {
-    if (state && "success" in state && !handledSuccessRef.current) {
-      handledSuccessRef.current = true;
+    if (state && "success" in state) {
       toast.success("Password changed");
     }
   }, [state]);
@@ -67,6 +77,8 @@ export const ChangePasswordForm = () => {
           required
           autoComplete="current-password"
           className="mt-1"
+          value={currentPassword}
+          onChange={(event) => setCurrentPassword(event.target.value)}
         />
       </div>
       <div>
@@ -117,7 +129,7 @@ export const ChangePasswordForm = () => {
         </button>
         <button
           type="button"
-          onClick={() => setIsOpen(false)}
+          onClick={close}
           disabled={pending}
           className="cursor-pointer self-start rounded-md px-4 py-2 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >

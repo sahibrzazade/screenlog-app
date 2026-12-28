@@ -4,9 +4,12 @@ import { startTransition, useActionState, useState, type FormEvent } from "react
 import Link from "next/link";
 import { PasswordInput } from "@/components/password-input";
 import { signup } from "@/app/(auth)/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
+
+const signupOrFail = catchLostConnection(signup, () => ({ error: CONNECTION_ERROR }));
 
 export const SignupForm = () => {
-  const [state, formAction, pending] = useActionState(signup, undefined);
+  const [state, formAction, pending] = useActionState(signupOrFail, undefined);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;

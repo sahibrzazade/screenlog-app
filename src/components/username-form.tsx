@@ -6,10 +6,13 @@ import { toast } from "sonner";
 import { Check, Pencil, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { usernameSchema } from "@/lib/validation/username";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 import {
   updateUsername,
   type UpdateUsernameState,
 } from "@/lib/actions/username";
+
+const saveUsername = catchLostConnection(updateUsername, () => ({ error: CONNECTION_ERROR }));
 
 type UsernameFormProps = {
   defaultUsername?: string;
@@ -24,8 +27,8 @@ export const UsernameForm = ({
   const [state, formAction, pending] = useActionState<
     UpdateUsernameState,
     FormData
-  >(updateUsername, {});
-  const handledSuccessRef = useRef(false);
+  >(saveUsername, {});
+  const handledStateRef = useRef(state);
   const [username, setUsername] = useState(defaultUsername ?? "");
   const [isChecking, setIsChecking] = useState(false);
   const [checked, setChecked] = useState<{ username: string; available: boolean } | null>(
@@ -39,15 +42,18 @@ export const UsernameForm = ({
 
   // Adjusting state when a prop/value changes, during render rather than in
   // an effect (https://react.dev/learn/you-might-not-need-an-effect): once
-  // the save succeeds, drop back out of edit mode. The condition itself
-  // (isEditing) turns false as soon as this runs, so it settles in one pass.
-  if (state.success && variant === "settings" && isEditing) {
-    setIsEditing(false);
+  // the save succeeds, drop back out of edit mode. Comparing against the
+  // previous state (not just checking success) lets Edit open the form again.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.success && variant === "settings") setIsEditing(false);
   }
 
   useEffect(() => {
-    if (!state.success || handledSuccessRef.current) return;
-    handledSuccessRef.current = true;
+    // Once per save, however often the effect runs.
+    if (!state.success || state === handledStateRef.current) return;
+    handledStateRef.current = state;
 
     if (variant === "settings") {
       toast.success("Username updated");

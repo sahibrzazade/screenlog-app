@@ -5,9 +5,25 @@ import Link from "next/link";
 import { FcGoogle } from "react-icons/fc";
 import { PasswordInput } from "@/components/password-input";
 import { login, loginWithGoogle } from "@/app/(auth)/actions";
+import { catchLostConnection, CONNECTION_ERROR } from "@/lib/catch-lost-connection";
 
-export const LoginForm = () => {
-  const [state, formAction, pending] = useActionState(login, undefined);
+const loginOrFail = catchLostConnection(login, () => ({ error: CONNECTION_ERROR }));
+
+const googleOrFail = catchLostConnection<{ error: string } | undefined>(loginWithGoogle, () => ({
+  error: CONNECTION_ERROR,
+}));
+
+type LoginFormProps = {
+  /** The user just came back from a Google login that didn't succeed. */
+  googleFailed?: boolean;
+};
+
+export const LoginForm = ({ googleFailed = false }: LoginFormProps) => {
+  const [state, formAction, pending] = useActionState(loginOrFail, undefined);
+  const [googleState, googleAction, googlePending] = useActionState(
+    googleOrFail,
+    googleFailed ? { error: "Google login didn't go through. Please try again." } : undefined,
+  );
 
   // Submitting via onSubmit instead of <form action> because React resets a
   // form after its action runs — including on a failed login, which would
@@ -61,10 +77,16 @@ export const LoginForm = () => {
           {pending ? "Logging in..." : "Log in"}
         </button>
       </form>
-      <form action={loginWithGoogle} className="mt-6">
+      <form action={googleAction} className="mt-6">
+        {googleState?.error && (
+          <p role="alert" className="mb-3 text-sm text-destructive">
+            {googleState.error}
+          </p>
+        )}
         <button
           type="submit"
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-4 py-2 text-sm text-foreground transition-colors hover:bg-surface"
+          disabled={googlePending}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-4 py-2 text-sm text-foreground transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FcGoogle className="size-4.5" />
           Continue with Google

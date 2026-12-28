@@ -176,8 +176,8 @@ describe("WatchedButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Watched" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This log has a rating or review — delete it from Your log below instead.",
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("This log has a rating or review — delete it from Your log below instead."),
     );
     expect(
       screen.getByRole("button", { name: "Watched" }),
@@ -195,8 +195,8 @@ describe("WatchedButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Mark as watched" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to mark this movie as watched. Please try again.",
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Failed to mark this movie as watched. Please try again."),
     );
   });
 });

@@ -7,6 +7,7 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
+import { toast } from "sonner";
 import { UsernameForm } from "@/components/username-form";
 import { updateUsername } from "@/lib/actions/username";
 
@@ -205,5 +206,20 @@ describe("UsernameForm", () => {
     });
 
     expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("can be changed twice in one visit, with a toast each time", async () => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(updateUsername).mockImplementation(async () => ({ success: true }));
+    render(<UsernameForm variant="settings" defaultUsername="first" />);
+
+    for (const [index, name] of ["second", "third"].entries()) {
+      startEditing();
+      expect(screen.getByLabelText("Username")).toBeEnabled();
+      fireEvent.change(screen.getByLabelText("Username"), { target: { value: name } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(index + 1));
+      expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
+    }
   });
 });

@@ -14,5 +14,6 @@ export const GET = async (request: Request) => {
     }
   }
 
-  return NextResponse.redirect(`${origin}/login`);
+  // No code: the user cancelled at Google, or Google refused the login.
+  return NextResponse.redirect(`${origin}/login?error=google`);
 };
