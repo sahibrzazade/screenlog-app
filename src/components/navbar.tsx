@@ -4,6 +4,7 @@ import { Bookmark, BookOpen, CircleUserRound, Compass, LogOut, Search } from "lu
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/(auth)/actions";
 import { getUnreadCount } from "@/lib/unread-count";
+import { AccountMenu } from "@/components/account-menu";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { NotificationBell } from "@/components/notification-bell";
 
@@ -34,7 +35,7 @@ export const Navbar = async () => {
 
   const [{ data: profile }, unreadCount] = user
     ? await Promise.all([
-        supabase.from("profiles").select("username").eq("id", user.id).single(),
+        supabase.from("profiles").select("username, avatar_url").eq("id", user.id).single(),
         getUnreadCount(supabase, user.id).then((count) => count ?? 0),
       ])
     : [{ data: null }, 0];
@@ -90,8 +91,12 @@ export const Navbar = async () => {
             {user && profile?.username && (
               <NotificationBell userId={user.id} initialCount={unreadCount} />
             )}
-            {user ? (
-              <form action={logout} className={`ml-1 ${hasTabBar ? "hidden md:block" : ""}`}>
+            {profile?.username ? (
+              <div className="ml-2 hidden md:block">
+                <AccountMenu username={profile.username} avatarUrl={profile.avatar_url} />
+              </div>
+            ) : user ? (
+              <form action={logout} className="ml-1">
                 <button
                   type="submit"
                   aria-label="Log out"

@@ -70,7 +70,7 @@ test("gates a user without a username to /choose-username, and setting one unloc
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
 
     const { data: profile, error: profileError } = await adminClient
       .from("profiles")

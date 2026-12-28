@@ -51,7 +51,7 @@ export const logIn = async (page: Page, email: string) => {
 
 export const logInAndWait = async (page: Page, email: string) => {
   await logIn(page, email);
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
 };
 
 /**
